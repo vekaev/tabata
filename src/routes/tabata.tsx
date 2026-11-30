@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { TopLeft, TopRight, Logo } from '../components/Chrome'
@@ -9,6 +9,7 @@ import { useLang, type TFunction } from '../lib/i18n'
 import {
   DEFAULT_CONFIG,
   PRESETS,
+  ROUTINE_PRESETS,
   configLabel,
   formatClock,
   normalizeConfig,
@@ -28,6 +29,7 @@ import {
   savePresets,
 } from '../lib/storage'
 import { clearWorkoutState } from '../lib/timerState'
+import { parseRoutineParam } from '../lib/routine'
 
 export const Route = createFileRoute('/tabata')({
   head: () => ({
@@ -39,10 +41,13 @@ export const Route = createFileRoute('/tabata')({
       },
     ],
   }),
+  // `?r=<routine>` opens a routine from a link (see lib/routine.ts).
+  validateSearch: (search: Record<string, unknown>): { r?: string } =>
+    typeof search.r === 'string' ? { r: search.r } : {},
   component: TabataConfigScreen,
 })
 
-type NumericKey = Exclude<keyof TabataConfig, 'id' | 'name' | 'roundNames'>
+type NumericKey = Exclude<keyof TabataConfig, 'id' | 'name' | 'roundNames' | 'steps'>
 
 // Seconds nudge by 5 (the natural HIIT granularity); counts nudge by 1.
 // Order fills the 2-column grid row by row: Rounds | Sets, Work | Rest,
@@ -64,6 +69,9 @@ const FIELDS: FieldDef[] = [
   { key: 'prepareSec', labelKey: 'prepare', unitKey: 'seconds', min: 0, max: 60, step: 5 },
   { key: 'cooldownSec', labelKey: 'cooldown', unitKey: 'seconds', min: 0, max: 3600, step: 5 },
 ]
+
+// A routine sets each step's length itself; only prepare/cooldown stay editable.
+const ROUTINE_FIELDS = FIELDS.filter((f) => f.key === 'prepareSec' || f.key === 'cooldownSec')
 
 const SET_REST_FIELD: FieldDef = {
   key: 'restBetweenSetsSec',
@@ -140,9 +148,17 @@ function Field({
 function TabataConfigScreen() {
   const navigate = useNavigate()
   const { t } = useLang()
-  const [config, setConfig] = useState<TabataConfig>(() =>
-    loadConfig({ id: 'custom', name: 'Custom', ...DEFAULT_CONFIG }),
+  const { r: routineParam } = Route.useSearch()
+  // A routine link wins over the last-used config; a bad link is ignored.
+  const [config, setConfig] = useState<TabataConfig>(
+    () =>
+      parseRoutineParam(routineParam) ??
+      loadConfig({ id: 'custom', name: 'Custom', ...DEFAULT_CONFIG }),
   )
+  // Drop `?r=` once read, so a reload keeps the user's edits.
+  useEffect(() => {
+    if (routineParam !== undefined) navigate({ to: '/tabata', search: {}, replace: true })
+  }, [routineParam, navigate])
   const [userPresets, setUserPresets] = useState<TabataConfig[]>(() => loadPresets())
   const [history, setHistory] = useState<TabataConfig[]>(() => loadHistory())
   // The config currently being named-and-saved (inline editor), plus its draft name.
@@ -153,7 +169,10 @@ function TabataConfigScreen() {
 
   // Saved presets first; then built-ins the user hasn't hidden.
   const presets = useMemo(
-    () => [...userPresets, ...PRESETS.filter((p) => !hidden.includes(p.id))],
+    () => [
+      ...userPresets,
+      ...[...PRESETS, ...ROUTINE_PRESETS].filter((p) => !hidden.includes(p.id)),
+    ],
     [userPresets, hidden],
   )
   // Recent shows every config you've run, except ones you've explicitly saved
@@ -173,7 +192,13 @@ function TabataConfigScreen() {
   )
 
   const setField = (key: NumericKey, value: number) => {
-    setConfig((prev) => ({ ...prev, [key]: value, id: 'custom', name: 'Custom' }))
+    // A routine keeps its name; plain intervals become "Custom".
+    setConfig((prev) => ({
+      ...prev,
+      [key]: value,
+      id: 'custom',
+      name: prev.steps ? prev.name : 'Custom',
+    }))
   }
 
   const setRoundName = (index: number, value: string) => {
@@ -268,10 +293,14 @@ function TabataConfigScreen() {
             </h2>
             <div className="flex flex-wrap justify-center gap-2 pt-3" aria-label={t('presets')}>
               {presets.map((preset) => {
+                const presetName =
+                  'nameKey' in preset ? t(preset.nameKey as Parameters<TFunction>[0]) : null
                 const label =
-                  'nameKey' in preset
-                    ? `${t(preset.nameKey as Parameters<TFunction>[0])} ${configLabel(preset)}`
-                    : preset.name
+                  presetName == null
+                    ? preset.name
+                    : preset.steps
+                      ? presetName
+                      : `${presetName} ${configLabel(preset)}`
                 return (
                   <Chip
                     key={preset.id}
@@ -295,8 +324,52 @@ function TabataConfigScreen() {
           </section>
         )}
 
+        {config.steps && (
+          <section className="flex w-full flex-col gap-2" data-testid="routine">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="min-w-0 truncate font-display text-[1.25rem] text-fg">
+                {config.name}
+              </h2>
+              <button
+                onClick={() =>
+                  setConfig((prev) => ({ ...prev, steps: undefined, id: 'custom', name: 'Custom' }))
+                }
+                className="focus-ring shrink-0 rounded-md px-2 py-1 font-ui text-[0.7rem] uppercase tracking-[0.12em] text-fg-tertiary transition-colors hover:text-fg"
+              >
+                ✕ {t('clearRoutine')}
+              </button>
+            </div>
+            <p className="m-0 font-ui text-[0.65rem] uppercase tracking-[0.2em] text-fg-tertiary">
+              {t('exercises')} · {config.steps.length}
+            </p>
+            <ol className="m-0 flex list-none flex-col divide-y divide-border rounded-lg border border-border p-0">
+              {config.steps.map((s, i) => (
+                <li key={i} className="flex items-center gap-3 px-3 py-2">
+                  <span className="w-6 shrink-0 text-end font-display text-sm text-fg-tertiary">
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-ui text-[0.95rem] text-fg">{s.name}</span>
+                    {s.note && (
+                      <span className="block truncate font-ui text-[0.75rem] text-fg-tertiary">
+                        {s.note}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-ui text-[0.8rem] tabular-nums text-fg-secondary">
+                    {formatClock(s.workSec)}
+                    {s.restSec > 0 && i < config.steps!.length - 1 && (
+                      <span className="text-fg-tertiary"> + {s.restSec}s</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         <div className="grid w-full grid-cols-1 gap-x-14 gap-y-3.5 sm:grid-cols-2">
-          {FIELDS.map((field) => (
+          {(config.steps ? ROUTINE_FIELDS : FIELDS).map((field) => (
             <Field
               key={field.key}
               field={field}
@@ -307,7 +380,7 @@ function TabataConfigScreen() {
           ))}
         </div>
 
-        <div className="w-full">
+        {!config.steps && <div className="w-full">
           <button
             onClick={() => setShowAdvanced((v) => !v)}
             aria-expanded={showAdvanced}
@@ -350,7 +423,7 @@ function TabataConfigScreen() {
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         <p className="m-0 font-ui text-[0.85rem] uppercase tracking-[0.18em] text-fg-tertiary">
           <span data-testid="total">
@@ -398,7 +471,12 @@ function TabataConfigScreen() {
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') confirmSave()
+              // preventDefault: otherwise the same Enter "clicks" the Save
+              // button that gets focus back when the dialog closes, reopening it.
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                confirmSave()
+              }
             }}
             placeholder={t('name')}
             className="focus-ring w-full rounded border border-border bg-transparent px-3 py-2 font-ui text-sm text-fg"
