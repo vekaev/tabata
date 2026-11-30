@@ -59,6 +59,7 @@ const en = {
   fullscreen: 'Fullscreen', mute: 'Mute',
   unmute: 'Unmute', sound: 'Sound', sBeeps: 'Beeps', sSoft: 'Soft', sMarimba: 'Marimba',
   sOff: 'Off', pClassic: 'Classic', pGym: 'Gym', pSweat: 'Sweat', pDouble: 'Double Tabata',
+  exercise: 'Exercise', exercises: 'Exercises', pPosture: 'Posture (morning)', clearRoutine: 'Clear routine',
 }
 
 type Keys = keyof typeof en
@@ -78,6 +79,7 @@ const es: Record<Keys, string> = {
   fullscreen: 'Pantalla completa', mute: 'Silenciar', unmute: 'Activar sonido', sound: 'Sonido',
   sBeeps: 'Pitidos', sSoft: 'Suave', sMarimba: 'Marimba', sOff: 'Apagado', pClassic: 'Clásico',
   pGym: 'Gimnasio', pSweat: 'Sudor', pDouble: 'Doble Tabata',
+  exercise: 'Ejercicio', exercises: 'Ejercicios', pPosture: 'Postura (mañana)', clearRoutine: 'Quitar rutina',
 }
 
 const fr: Record<Keys, string> = {
@@ -95,6 +97,7 @@ const fr: Record<Keys, string> = {
   fullscreen: 'Plein écran', mute: 'Couper le son', unmute: 'Activer le son', sound: 'Son',
   sBeeps: 'Bips', sSoft: 'Doux', sMarimba: 'Marimba', sOff: 'Aucun', pClassic: 'Classique',
   pGym: 'Salle', pSweat: 'Sueur', pDouble: 'Double Tabata',
+  exercise: 'Exercice', exercises: 'Exercices', pPosture: 'Posture (matin)', clearRoutine: 'Retirer la routine',
 }
 
 const de: Record<Keys, string> = {
@@ -111,6 +114,7 @@ const de: Record<Keys, string> = {
   reportProblem: 'Problem melden', getApp: 'Desktop-App holen', fullscreen: 'Vollbild', mute: 'Stumm', unmute: 'Ton an',
   sound: 'Ton', sBeeps: 'Piepen', sSoft: 'Sanft', sMarimba: 'Marimba', sOff: 'Aus', pClassic: 'Klassisch',
   pGym: 'Studio', pSweat: 'Schweiß', pDouble: 'Doppel-Tabata',
+  exercise: 'Übung', exercises: 'Übungen', pPosture: 'Haltung (morgens)', clearRoutine: 'Routine entfernen',
 }
 
 const pt: Record<Keys, string> = {
@@ -128,6 +132,7 @@ const pt: Record<Keys, string> = {
   fullscreen: 'Tela cheia', mute: 'Mudo', unmute: 'Ativar som', sound: 'Som', sBeeps: 'Bips',
   sSoft: 'Suave', sMarimba: 'Marimba', sOff: 'Desligado', pClassic: 'Clássico', pGym: 'Academia',
   pSweat: 'Suor', pDouble: 'Tabata Duplo',
+  exercise: 'Exercício', exercises: 'Exercícios', pPosture: 'Postura (manhã)', clearRoutine: 'Limpar rotina',
 }
 
 const zh: Record<Keys, string> = {
@@ -142,6 +147,7 @@ const zh: Record<Keys, string> = {
   dark: '深色', custom: '自定义', support: '支持', reportProblem: '报告问题', getApp: '获取桌面应用', fullscreen: '全屏',
   mute: '静音', unmute: '取消静音', sound: '声音', sBeeps: '哔哔声', sSoft: '柔和', sMarimba: '马林巴',
   sOff: '关闭', pClassic: '经典', pGym: '健身房', pSweat: '挥汗', pDouble: '双重 Tabata',
+  exercise: '动作', exercises: '动作列表', pPosture: '体态（早晨）', clearRoutine: '清除套路',
 }
 
 const hi: Record<Keys, string> = {
@@ -157,6 +163,7 @@ const hi: Record<Keys, string> = {
   custom: 'कस्टम', support: 'सहायता', reportProblem: 'समस्या बताएं', getApp: 'डेस्कटॉप ऐप पाएं', fullscreen: 'पूर्ण स्क्रीन',
   mute: 'म्यूट', unmute: 'अनम्यूट', sound: 'ध्वनि', sBeeps: 'बीप', sSoft: 'मृदु', sMarimba: 'मारिम्बा',
   sOff: 'बंद', pClassic: 'क्लासिक', pGym: 'जिम', pSweat: 'पसीना', pDouble: 'डबल Tabata',
+  exercise: 'व्यायाम', exercises: 'व्यायाम सूची', pPosture: 'पोस्चर (सुबह)', clearRoutine: 'रूटीन हटाएँ',
 }
 
 const ar: Record<Keys, string> = {
@@ -173,6 +180,7 @@ const ar: Record<Keys, string> = {
   fullscreen: 'ملء الشاشة', mute: 'كتم', unmute: 'تشغيل الصوت', sound: 'الصوت', sBeeps: 'صفير',
   sSoft: 'ناعم', sMarimba: 'ماريمبا', sOff: 'إيقاف', pClassic: 'كلاسيكي', pGym: 'صالة',
   pSweat: 'عرق', pDouble: 'تاباتا مزدوج',
+  exercise: 'تمرين', exercises: 'التمارين', pPosture: 'القوام (صباحًا)', clearRoutine: 'مسح الروتين',
 }
 
 const ja: Record<Keys, string> = {
@@ -188,6 +196,7 @@ const ja: Record<Keys, string> = {
   mute: 'ミュート', unmute: 'ミュート解除', sound: 'サウンド', sBeeps: 'ビープ', sSoft: 'ソフト',
   sMarimba: 'マリンバ', sOff: 'オフ', pClassic: 'クラシック', pGym: 'ジム', pSweat: 'スウェット',
   pDouble: 'ダブル Tabata',
+  exercise: 'エクササイズ', exercises: 'エクササイズ一覧', pPosture: '姿勢（朝）', clearRoutine: 'ルーティンを解除',
 }
 
 const ko: Record<Keys, string> = {
@@ -202,6 +211,7 @@ const ko: Record<Keys, string> = {
   dark: '다크', custom: '사용자 지정', support: '지원', reportProblem: '문제 신고', getApp: '데스크톱 앱 받기', fullscreen: '전체 화면',
   mute: '음소거', unmute: '음소거 해제', sound: '소리', sBeeps: '비프', sSoft: '부드럽게', sMarimba: '마림바',
   sOff: '끄기', pClassic: '클래식', pGym: '체육관', pSweat: '땀', pDouble: '더블 Tabata',
+  exercise: '운동', exercises: '운동 목록', pPosture: '자세 (아침)', clearRoutine: '루틴 지우기',
 }
 
 const it: Record<Keys, string> = {
@@ -218,6 +228,7 @@ const it: Record<Keys, string> = {
   fullscreen: 'Schermo intero', mute: 'Muto', unmute: 'Riattiva audio', sound: 'Suono', sBeeps: 'Bip',
   sSoft: 'Morbido', sMarimba: 'Marimba', sOff: 'Off', pClassic: 'Classico', pGym: 'Palestra',
   pSweat: 'Sudore', pDouble: 'Doppio Tabata',
+  exercise: 'Esercizio', exercises: 'Esercizi', pPosture: 'Postura (mattina)', clearRoutine: 'Rimuovi routine',
 }
 
 const tr: Record<Keys, string> = {
@@ -233,6 +244,7 @@ const tr: Record<Keys, string> = {
   dark: 'Koyu', custom: 'Özel', support: 'Destek', reportProblem: 'Sorun bildir', getApp: 'Masaüstü uygulamasını al', fullscreen: 'Tam ekran',
   mute: 'Sessiz', unmute: 'Sesi aç', sound: 'Ses', sBeeps: 'Bip', sSoft: 'Yumuşak', sMarimba: 'Marimba',
   sOff: 'Kapalı', pClassic: 'Klasik', pGym: 'Spor salonu', pSweat: 'Ter', pDouble: 'Çift Tabata',
+  exercise: 'Egzersiz', exercises: 'Egzersizler', pPosture: 'Duruş (sabah)', clearRoutine: 'Rutini temizle',
 }
 
 const id: Record<Keys, string> = {
@@ -248,6 +260,7 @@ const id: Record<Keys, string> = {
   support: 'Dukungan', reportProblem: 'Laporkan masalah', getApp: 'Dapatkan aplikasi desktop', fullscreen: 'Layar penuh', mute: 'Bisukan',
   unmute: 'Suarakan', sound: 'Suara', sBeeps: 'Bip', sSoft: 'Lembut', sMarimba: 'Marimba', sOff: 'Mati',
   pClassic: 'Klasik', pGym: 'Gym', pSweat: 'Keringat', pDouble: 'Tabata Ganda',
+  exercise: 'Latihan', exercises: 'Daftar latihan', pPosture: 'Postur (pagi)', clearRoutine: 'Hapus rutinitas',
 }
 
 const vi: Record<Keys, string> = {
@@ -263,6 +276,7 @@ const vi: Record<Keys, string> = {
   reportProblem: 'Báo lỗi', getApp: 'Tải ứng dụng máy tính', fullscreen: 'Toàn màn hình', mute: 'Tắt tiếng', unmute: 'Bật tiếng',
   sound: 'Âm thanh', sBeeps: 'Bíp', sSoft: 'Nhẹ', sMarimba: 'Marimba', sOff: 'Tắt', pClassic: 'Cổ điển',
   pGym: 'Phòng gym', pSweat: 'Đổ mồ hôi', pDouble: 'Tabata đôi',
+  exercise: 'Bài tập', exercises: 'Các bài tập', pPosture: 'Tư thế (buổi sáng)', clearRoutine: 'Xóa bài tập',
 }
 
 const pl: Record<Keys, string> = {
@@ -278,6 +292,7 @@ const pl: Record<Keys, string> = {
   support: 'Wsparcie', reportProblem: 'Zgłoś problem', getApp: 'Pobierz aplikację na komputer', fullscreen: 'Pełny ekran', mute: 'Wycisz',
   unmute: 'Włącz dźwięk', sound: 'Dźwięk', sBeeps: 'Sygnały', sSoft: 'Miękki', sMarimba: 'Marimba',
   sOff: 'Wył.', pClassic: 'Klasyczny', pGym: 'Siłownia', pSweat: 'Pot', pDouble: 'Podwójna Tabata',
+  exercise: 'Ćwiczenie', exercises: 'Ćwiczenia', pPosture: 'Postawa (rano)', clearRoutine: 'Wyczyść zestaw',
 }
 
 const nl: Record<Keys, string> = {
@@ -294,6 +309,7 @@ const nl: Record<Keys, string> = {
   fullscreen: 'Volledig scherm', mute: 'Dempen', unmute: 'Dempen opheffen', sound: 'Geluid', sBeeps: 'Pieptonen',
   sSoft: 'Zacht', sMarimba: 'Marimba', sOff: 'Uit', pClassic: 'Klassiek', pGym: 'Sportschool',
   pSweat: 'Zweet', pDouble: 'Dubbele Tabata',
+  exercise: 'Oefening', exercises: 'Oefeningen', pPosture: 'Houding (ochtend)', clearRoutine: 'Routine wissen',
 }
 
 const th: Record<Keys, string> = {
@@ -309,6 +325,7 @@ const th: Record<Keys, string> = {
   reportProblem: 'รายงานปัญหา', getApp: 'ดาวน์โหลดแอปเดสก์ท็อป', fullscreen: 'เต็มจอ', mute: 'ปิดเสียง', unmute: 'เปิดเสียง', sound: 'เสียง',
   sBeeps: 'บี๊บ', sSoft: 'นุ่ม', sMarimba: 'มาริมบา', sOff: 'ปิด', pClassic: 'คลาสสิก', pGym: 'ยิม',
   pSweat: 'เหงื่อ', pDouble: 'Tabata คู่',
+  exercise: 'ท่าออกกำลัง', exercises: 'รายการท่า', pPosture: 'ท่าทาง (เช้า)', clearRoutine: 'ล้างรูทีน',
 }
 
 const sv: Record<Keys, string> = {
@@ -324,6 +341,7 @@ const sv: Record<Keys, string> = {
   reportProblem: 'Rapportera ett problem', getApp: 'Hämta skrivbordsappen', fullscreen: 'Helskärm', mute: 'Tysta', unmute: 'Slå på ljud',
   sound: 'Ljud', sBeeps: 'Pip', sSoft: 'Mjuk', sMarimba: 'Marimba', sOff: 'Av', pClassic: 'Klassisk',
   pGym: 'Gym', pSweat: 'Svett', pDouble: 'Dubbel Tabata',
+  exercise: 'Övning', exercises: 'Övningar', pPosture: 'Hållning (morgon)', clearRoutine: 'Rensa rutin',
 }
 
 const uk: Record<Keys, string> = {
@@ -340,6 +358,7 @@ const uk: Record<Keys, string> = {
   fullscreen: 'На весь екран', mute: 'Без звуку', unmute: 'Увімкнути звук', sound: 'Звук', sBeeps: 'Сигнали',
   sSoft: 'М’який', sMarimba: 'Марімба', sOff: 'Вимк', pClassic: 'Класика', pGym: 'Зал', pSweat: 'Піт',
   pDouble: 'Подвійна Табата',
+  exercise: 'Вправа', exercises: 'Вправи', pPosture: 'Постава (ранок)', clearRoutine: 'Прибрати комплекс',
 }
 
 const ru: Record<Keys, string> = {
@@ -356,6 +375,7 @@ const ru: Record<Keys, string> = {
   fullscreen: 'Полный экран', mute: 'Без звука', unmute: 'Включить звук', sound: 'Звук', sBeeps: 'Сигналы',
   sSoft: 'Мягкий', sMarimba: 'Маримба', sOff: 'Выкл', pClassic: 'Классика', pGym: 'Зал', pSweat: 'Пот',
   pDouble: 'Двойная Табата',
+  exercise: 'Упражнение', exercises: 'Упражнения', pPosture: 'Осанка (утро)', clearRoutine: 'Убрать комплекс',
 }
 
 const fa: Record<Keys, string> = {
@@ -370,6 +390,7 @@ const fa: Record<Keys, string> = {
   custom: 'سفارشی', support: 'پشتیبانی', reportProblem: 'گزارش مشکل', getApp: 'دریافت برنامه دسکتاپ', fullscreen: 'تمام‌صفحه', mute: 'بی‌صدا',
   unmute: 'صدادار', sound: 'صدا', sBeeps: 'بوق', sSoft: 'ملایم', sMarimba: 'ماریمبا', sOff: 'خاموش',
   pClassic: 'کلاسیک', pGym: 'باشگاه', pSweat: 'عرق', pDouble: 'تاباتای دوگانه',
+  exercise: 'تمرین', exercises: 'تمرین\u200cها', pPosture: 'وضعیت بدن (صبح)', clearRoutine: 'پاک کردن برنامه',
 }
 
 const he: Record<Keys, string> = {
@@ -384,6 +405,7 @@ const he: Record<Keys, string> = {
   custom: 'מותאם', support: 'תמיכה', reportProblem: 'דווח על בעיה', getApp: 'הורד את אפליקציית השולחן', fullscreen: 'מסך מלא', mute: 'השתק',
   unmute: 'בטל השתקה', sound: 'צליל', sBeeps: 'צפצוף', sSoft: 'רך', sMarimba: 'מרימבה', sOff: 'כבוי',
   pClassic: 'קלאסי', pGym: 'חדר כושר', pSweat: 'זיעה', pDouble: 'טבטה כפולה',
+  exercise: 'תרגיל', exercises: 'תרגילים', pPosture: 'יציבה (בוקר)', clearRoutine: 'נקה שגרה',
 }
 
 const cs: Record<Keys, string> = {
@@ -398,6 +420,7 @@ const cs: Record<Keys, string> = {
   custom: 'Vlastní', support: 'Podpora', reportProblem: 'Nahlásit problém', getApp: 'Získat desktopovou aplikaci', fullscreen: 'Celá obrazovka',
   mute: 'Ztlumit', unmute: 'Zapnout zvuk', sound: 'Zvuk', sBeeps: 'Pípání', sSoft: 'Jemný', sMarimba: 'Marimba',
   sOff: 'Vypnuto', pClassic: 'Klasická', pGym: 'Posilovna', pSweat: 'Pot', pDouble: 'Dvojitá Tabata',
+  exercise: 'Cvik', exercises: 'Cviky', pPosture: 'Držení těla (ráno)', clearRoutine: 'Zrušit sestavu',
 }
 
 const el: Record<Keys, string> = {
@@ -414,6 +437,7 @@ const el: Record<Keys, string> = {
   support: 'Υποστήριξη', reportProblem: 'Αναφορά προβλήματος', getApp: 'Λήψη εφαρμογής υπολογιστή', fullscreen: 'Πλήρης οθόνη', mute: 'Σίγαση',
   unmute: 'Κατάργηση σίγασης', sound: 'Ήχος', sBeeps: 'Μπιπ', sSoft: 'Απαλό', sMarimba: 'Μαρίμπα',
   sOff: 'Ανενεργό', pClassic: 'Κλασικό', pGym: 'Γυμναστήριο', pSweat: 'Ιδρώτας', pDouble: 'Διπλή Tabata',
+  exercise: 'Άσκηση', exercises: 'Ασκήσεις', pPosture: 'Στάση σώματος (πρωί)', clearRoutine: 'Εκκαθάριση ρουτίνας',
 }
 
 const ro: Record<Keys, string> = {
@@ -429,6 +453,7 @@ const ro: Record<Keys, string> = {
   reportProblem: 'Raportează o problemă', getApp: 'Descarcă aplicația desktop', fullscreen: 'Ecran complet', mute: 'Mut', unmute: 'Activează sunetul',
   sound: 'Sunet', sBeeps: 'Bipuri', sSoft: 'Blând', sMarimba: 'Marimba', sOff: 'Oprit', pClassic: 'Clasic',
   pGym: 'Sală', pSweat: 'Transpirație', pDouble: 'Tabata dublă',
+  exercise: 'Exercițiu', exercises: 'Exerciții', pPosture: 'Postură (dimineața)', clearRoutine: 'Șterge rutina',
 }
 
 const DICTS: Record<Lang, Dict> = {
