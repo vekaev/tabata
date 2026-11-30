@@ -344,7 +344,7 @@ function TabataConfigScreen() {
             </p>
             <ol className="m-0 flex list-none flex-col divide-y divide-border rounded-lg border border-border p-0">
               {config.steps.map((s, i) => (
-                <li key={i} className="flex items-center gap-3 px-3 py-2">
+                <li key={i} className="flex items-center gap-3 px-3 py-2 text-start">
                   <span className="w-6 shrink-0 text-end font-display text-sm text-fg-tertiary">
                     {i + 1}
                   </span>
