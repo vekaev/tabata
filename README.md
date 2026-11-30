@@ -35,6 +35,7 @@ Big countdown numbers, green **WORK** / red **REST**, audio cues, themes, and co
 ## ✨ Features
 
 - **Three modes** — **Tabata** (configurable HIIT intervals), **Clock** (a huge live fullscreen clock), and **Timer** (a simple countdown).
+- **Routines** — a list of exercises, each with its own name, length and cue; open one from a link (see [Routine links](#-routine-links)).
 - **Fully configurable Tabata** — rounds, work, rest, **sets** (groups of rounds with a rest between them), and a "get ready" prepare countdown.
 - **Recent + presets** — built-in presets plus a **Recent** history of everything you've run (latest first); save any recent config as a named preset. The active config is highlighted.
 - **Drift-free engine** — the countdown derives remaining time from an absolute `performance.now()` deadline every tick, so it never accumulates drift and keeps running accurately even when the tab is in the background.
@@ -45,6 +46,44 @@ Big countdown numbers, green **WORK** / red **REST**, audio cues, themes, and co
 - **Accessible** — large WORK/REST text labels (never color alone), ARIA labels, full keyboard control, reduced-motion support, screen-awake via the Wake Lock API.
 - **Confetti** on completion 🎉 — and **keyboard shortcuts** everywhere (`Space`, `→`/`S`, `←`, `R`).
 - **Discoverable & shareable** — per-route titles, Open Graph / Twitter cards, JSON-LD, `sitemap.xml`, `robots.txt`, `/llms.txt`, and a PWA manifest.
+
+## 🔗 Routine links
+
+A **routine** is a list of exercises, each with its own name and length (plus an optional short cue). Another site can open one with a single link:
+
+```
+https://tabata-vekaev.vercel.app/tabata?r=<payload>
+```
+
+`<payload>` is **base64url** (no padding) of UTF-8 JSON:
+
+```json
+{
+  "name": "Posture (morning)",
+  "prepareSec": 10,
+  "cooldownSec": 0,
+  "steps": [
+    { "name": "Floor angels", "workSec": 60, "restSec": 5 },
+    { "name": "Chin tucks", "workSec": 90, "restSec": 5, "note": "10 s holds × 9" }
+  ]
+}
+```
+
+- `steps`: required, 1–50 items; each needs `name` (≤ 60 chars) and `workSec` (1–3600). `restSec` (0–3600, rest after that step; none after the last) and `note` (≤ 120 chars) are optional.
+- `prepareSec` (0–60, default 10) and `cooldownSec` (0–3600, default 0) are optional.
+- Bad steps are dropped and numbers clamped; an unusable link is ignored. `/workout?r=…` works too.
+- The link opens the routine on the config screen: one tap on **Start** runs it (that tap also unlocks sound), and **Save** keeps it as a preset.
+
+Build a link in JavaScript:
+
+```js
+const json = JSON.stringify(routine)
+const r = btoa(String.fromCharCode(...new TextEncoder().encode(json)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const url = `https://tabata-vekaev.vercel.app/tabata?r=${r}`
+```
+
+A built-in **Posture (morning)** routine is in the presets.
 
 ## ⌨️ Keyboard shortcuts
 
@@ -117,6 +156,7 @@ src/
     timer.tsx            #   /timer    simple countdown timer
   lib/
     tabata.ts            # config model + sequence builder (pure)
+    routine.ts           # routine link encode / parse
     useTabataTimer.ts    # drift-free timer engine hook
     useTheme.ts          # theme (mode / accent / font)
     i18n.ts              # tiny i18n store + 6 language dictionaries

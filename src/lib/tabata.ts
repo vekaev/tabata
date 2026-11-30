@@ -20,7 +20,25 @@ export interface TabataConfig {
   cooldownSec: number
   /** Optional per-round labels (index = round - 1), repeated across sets. */
   roundNames?: string[]
+  /**
+   * A routine: ordered exercises, each with its own length. When present it
+   * replaces rounds/sets/work/rest (those are derived from it) and the
+   * sequence runs step by step: work, then that step's rest (none after the last).
+   */
+  steps?: RoutineStep[]
 }
+
+export interface RoutineStep {
+  name: string
+  workSec: number
+  /** Rest after this step; ignored for the last step. */
+  restSec: number
+  /** Optional short cue shown under the name. */
+  note?: string
+}
+
+/** Limits for routine steps (they can arrive from a link, so keep them tight). */
+export const ROUTINE_LIMITS = { steps: 50, name: 60, note: 120 } as const
 
 /** A built-in preset carries a translation key for its display-name prefix. */
 export type Preset = TabataConfig & { nameKey: string }
@@ -35,6 +53,8 @@ export interface Phase {
   set?: number
   /** Optional label for a work phase (e.g. "Goblet squat"). */
   name?: string
+  /** Optional short cue for a routine step. */
+  note?: string
 }
 
 export const DEFAULT_CONFIG: Omit<TabataConfig, 'id' | 'name'> = {
@@ -54,11 +74,56 @@ export const PRESETS: Preset[] = [
   { id: 'double', nameKey: 'pDouble', name: 'Double Tabata', prepareSec: 10, workSec: 20, restSec: 10, rounds: 8, sets: 2, restBetweenSetsSec: 60, cooldownSec: 0 },
 ]
 
+
 const clampInt = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Math.round(Number.isFinite(value) ? value : min)))
 
+const cleanText = (value: unknown, max: number) =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
+
+/**
+ * Validate routine steps from any source (localStorage, a link). Bad entries
+ * are dropped, numbers clamped, text trimmed. Returns undefined when nothing
+ * usable is left, so the config falls back to plain intervals.
+ */
+export function normalizeSteps(raw: unknown): RoutineStep[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const steps: RoutineStep[] = []
+  for (const item of raw.slice(0, ROUTINE_LIMITS.steps)) {
+    if (!item || typeof item !== 'object') continue
+    const s = item as Record<string, unknown>
+    const name = cleanText(s.name, ROUTINE_LIMITS.name)
+    const workSec = Number(s.workSec)
+    if (!name || !Number.isFinite(workSec) || workSec <= 0) continue
+    const note = cleanText(s.note, ROUTINE_LIMITS.note)
+    steps.push({
+      name,
+      workSec: clampInt(workSec, 1, 3600),
+      restSec: clampInt(Number(s.restSec ?? 0) || 0, 0, 3600),
+      ...(note ? { note } : {}),
+    })
+  }
+  return steps.length > 0 ? steps : undefined
+}
+
 /** Coerce raw form input into a valid config (defends against bad localStorage). */
 export function normalizeConfig(c: Partial<TabataConfig>): TabataConfig {
+  const steps = normalizeSteps(c.steps)
+  if (steps) {
+    // A routine: rounds/work/rest mirror the steps so labels and counts work.
+    return {
+      id: c.id ?? 'custom',
+      name: cleanText(c.name, ROUTINE_LIMITS.name) || 'Routine',
+      prepareSec: clampInt(c.prepareSec ?? DEFAULT_CONFIG.prepareSec, 0, 60),
+      workSec: steps[0].workSec,
+      restSec: steps[0].restSec,
+      rounds: steps.length,
+      sets: 1,
+      restBetweenSetsSec: clampInt(c.restBetweenSetsSec ?? DEFAULT_CONFIG.restBetweenSetsSec, 0, 3600),
+      cooldownSec: clampInt(c.cooldownSec ?? DEFAULT_CONFIG.cooldownSec, 0, 3600),
+      steps,
+    }
+  }
   return {
     id: c.id ?? 'custom',
     name: c.name ?? 'Custom',
@@ -82,6 +147,19 @@ export function buildSequence(config: TabataConfig): Phase[] {
 
   if (c.prepareSec > 0) {
     phases.push({ kind: 'prepare', durationSec: c.prepareSec })
+  }
+
+  if (c.steps) {
+    c.steps.forEach((s, i) => {
+      const round = i + 1
+      phases.push({ kind: 'work', durationSec: s.workSec, round, set: 1, name: s.name, note: s.note })
+      if (s.restSec > 0 && round < c.steps!.length) {
+        phases.push({ kind: 'rest', durationSec: s.restSec, round, set: 1 })
+      }
+    })
+    if (c.cooldownSec > 0) phases.push({ kind: 'cooldown', durationSec: c.cooldownSec })
+    phases.push({ kind: 'done', durationSec: 0 })
+    return phases
   }
 
   for (let set = 1; set <= c.sets; set++) {
@@ -121,14 +199,24 @@ const NUMERIC_KEYS = [
   'cooldownSec',
 ] as const
 
-/** Two configs are "the same" if all their numeric fields match (name/id aside). */
+const stepsKey = (c: TabataConfig) =>
+  c.steps ? JSON.stringify(c.steps.map((s) => [s.name, s.workSec, s.restSec, s.note ?? ''])) : ''
+
+/**
+ * Two configs are "the same" if all their numeric fields match (name/id aside)
+ * and, for routines, their steps match too.
+ */
 export function sameConfig(a: TabataConfig, b: TabataConfig): boolean {
-  return NUMERIC_KEYS.every((k) => a[k] === b[k])
+  return NUMERIC_KEYS.every((k) => a[k] === b[k]) && stepsKey(a) === stepsKey(b)
 }
 
-/** A short human label derived from a config, e.g. "20/10 × 8" or "20/10 × 8 × 2". */
+/**
+ * A short human label derived from a config, e.g. "20/10 × 8" or "20/10 × 8 × 2".
+ * A routine is labelled by its name and length, e.g. "Posture (morning) · 13:10".
+ */
 export function configLabel(config: TabataConfig): string {
   const c = normalizeConfig(config)
+  if (c.steps) return `${c.name} · ${formatClock(totalDurationSec(c))}`
   const base = `${c.workSec}/${c.restSec} × ${c.rounds}`
   return c.sets > 1 ? `${base} × ${c.sets}` : base
 }
@@ -141,3 +229,32 @@ export function formatClock(totalSeconds: number): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return hh > 0 ? `${pad(hh)}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`
 }
+
+// Defined last: it runs normalizeConfig at module load, which needs the helpers above.
+const step = (name: string, workSec: number, restSec: number, note?: string): RoutineStep =>
+  note ? { name, workSec, restSec, note } : { name, workSec, restSec }
+
+/** Built-in routines: each exercise has its own name and length. */
+export const ROUTINE_PRESETS: Preset[] = [
+  {
+    id: 'posture-morning',
+    nameKey: 'pPosture',
+    name: 'Posture (morning)',
+    ...DEFAULT_CONFIG,
+    steps: [
+      step('Upper-back opener over roller', 60, 5),
+      step('Doorway chest stretch', 30, 5),
+      step('Doorway chest stretch (other foot)', 30, 5),
+      step('Floor angels', 60, 5),
+      step('Chin tucks', 90, 5, '10 s holds × 9'),
+      step('2-minute band raise', 120, 5),
+      step('Prone Y-T raises', 50, 10),
+      step('Prone Y-T raises', 50, 5),
+      step('Band pull-aparts', 40, 10),
+      step('Band pull-aparts', 40, 5),
+      step('Band external rotation right', 40, 5),
+      step('Band external rotation left', 40, 5),
+      step('Dead bug', 60, 0),
+    ],
+  },
+].map((p) => ({ ...normalizeConfig(p), nameKey: p.nameKey }))

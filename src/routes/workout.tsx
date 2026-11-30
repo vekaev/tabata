@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { TopLeft, TopRight, Logo } from '../components/Chrome'
 import { useTabataTimer } from '../lib/useTabataTimer'
 import { useSettings } from '../lib/useSettings'
@@ -18,6 +18,13 @@ export const Route = createFileRoute('/workout')({
       { name: 'robots', content: 'noindex' },
     ],
   }),
+  // A routine link aimed here (`/workout?r=…`) opens on the config screen, so
+  // the user's tap on Start unlocks audio before the countdown begins.
+  validateSearch: (search: Record<string, unknown>): { r?: string } =>
+    typeof search.r === 'string' ? { r: search.r } : {},
+  beforeLoad: ({ search }) => {
+    if (search.r) throw redirect({ to: '/tabata', search: { r: search.r }, replace: true })
+  },
   component: Workout,
 })
 
@@ -65,21 +72,26 @@ function Workout() {
     useTabataTimer(config)
   const { status, phase, phaseIndex, remainingDisplay, totalRemainingSec, phaseProgress } = snapshot
 
+  const isRoutine = !!config.steps
   // The label for the current work round, or a "Next: …" preview otherwise.
-  const upcomingName = sequence.slice(phaseIndex + 1).find((p) => p.kind === 'work')?.name
+  // Routines also show the step's cue (the upcoming one while resting).
+  const upcoming = sequence.slice(phaseIndex + 1).find((p) => p.kind === 'work')
   const roundName =
     phase.kind === 'work'
       ? phase.name
-      : phase.kind !== 'done' && upcomingName
-        ? `${t('next')}: ${upcomingName}`
+      : phase.kind !== 'done' && upcoming?.name
+        ? `${t('next')}: ${upcoming.name}`
         : undefined
+  const roundNote = phase.kind === 'work' ? phase.note : phase.kind !== 'done' ? upcoming?.note : undefined
+  const roundWord = isRoutine ? t('exercise') : t('round')
+  const modeTitle = isRoutine ? config.name : t('tabata')
 
   useWakeLock(status === 'running')
 
   // Live countdown in the browser tab, e.g. "00:12 · Work".
   useDocumentTitle(
     status === 'done'
-      ? `${t('done')} · ${t('tabata')}`
+      ? `${t('done')} · ${modeTitle}`
       : `${formatClock(remainingDisplay)} · ${phaseLabel(phase.kind, t)}`,
   )
 
@@ -133,8 +145,8 @@ function Workout() {
       <TopLeft
         title={
           phase.set && config.sets > 1
-            ? `${t('tabata')} · ${t('set')} ${phase.set}/${config.sets}`
-            : t('tabata')
+            ? `${modeTitle} · ${t('set')} ${phase.set}/${config.sets}`
+            : modeTitle
         }
       />
       <TopRight muted={settings.soundPack === 'off'} onToggleMuted={toggleSound} />
@@ -147,7 +159,10 @@ function Workout() {
             {t('done')}
           </div>
           <p className="m-0 font-ui text-base uppercase tracking-[0.18em] text-fg-tertiary">
-            {formatClock(totalSec)} · {config.rounds * config.sets} {t('roundsLower')}
+            {formatClock(totalSec)} ·{' '}
+            {isRoutine
+              ? `${config.rounds} ${t('exercises')}`
+              : `${config.rounds * config.sets} ${t('roundsLower')}`}
           </p>
           <div className="mt-2 flex flex-wrap justify-center gap-3.5">
             <button className="btn btn-solid min-w-[160px] text-[1.2rem]" onClick={restart}>
@@ -171,17 +186,40 @@ function Workout() {
             {phaseLabel(phase.kind, t)}
           </div>
 
-          {roundName && (
-            <div className="max-w-[90vw] truncate font-display text-[clamp(1.1rem,4vmin,2rem)] text-fg-secondary">
-              {roundName}
-            </div>
-          )}
+          {roundName &&
+            (isRoutine ? (
+              // Routines: the exercise name is the headline (up to 2 lines).
+              <div className="flex max-w-[min(92vw,1100px)] flex-col items-center gap-1 text-center">
+                <div
+                  data-testid="step-name"
+                  className={`line-clamp-2 font-display font-semibold leading-tight ${
+                    phase.kind === 'work'
+                      ? 'text-fg text-[clamp(1.7rem,7vmin,4.2rem)]'
+                      : 'text-fg-secondary text-[clamp(1.2rem,4.5vmin,2.4rem)]'
+                  }`}
+                >
+                  {roundName}
+                </div>
+                {roundNote && (
+                  <div
+                    data-testid="step-note"
+                    className="line-clamp-2 font-ui text-[clamp(0.9rem,2.6vmin,1.3rem)] text-fg-tertiary"
+                  >
+                    {roundNote}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="max-w-[90vw] truncate font-display text-[clamp(1.1rem,4vmin,2rem)] text-fg-secondary">
+                {roundName}
+              </div>
+            ))}
 
           <div className="flex items-center justify-center gap-[clamp(20px,6vw,70px)]">
             {phase.round != null && (
               <span
                 className="display font-bold text-accent text-[clamp(3.5rem,16vmin,12rem)]"
-                aria-label={`${t('round')} ${phase.round} / ${config.rounds}`}
+                aria-label={`${roundWord} ${phase.round} / ${config.rounds}`}
               >
                 {phase.round}
               </span>
@@ -203,7 +241,7 @@ function Workout() {
           <div className="flex gap-7 font-ui text-[0.85rem] uppercase tracking-[0.16em] text-fg-tertiary">
             {phase.round != null && (
               <span>
-                {t('round')} {phase.round} / {config.rounds}
+                {roundWord} {phase.round} / {config.rounds}
               </span>
             )}
             <span>
