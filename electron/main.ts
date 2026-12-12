@@ -126,8 +126,12 @@ function serveMedia() {
 /** A routine link waiting for the window to be ready to take it. */
 let pendingRoutine: { json: string; start: boolean } | null = null
 
-function deliverRoutine() {
-  if (!pendingRoutine || !win || win.webContents.isLoading()) return
+/**
+ * Hand the waiting routine to the page. While the page is still loading it is
+ * kept until the page asks for it (`routine:pending`, sent once it listens).
+ */
+function deliverRoutine(pageAsked = false) {
+  if (!pendingRoutine || !win || (!pageAsked && win.webContents.isLoading())) return
   const { json, start } = pendingRoutine
   pendingRoutine = null
   if (win.isMinimized()) win.restore()
@@ -154,7 +158,7 @@ function openRoutineLink(link: string) {
 
 function initIpc() {
   // The page asks once it can listen: hand over a link that came in early.
-  ipcMain.handle('routine:pending', () => deliverRoutine())
+  ipcMain.handle('routine:pending', () => deliverRoutine(true))
   // A finished routine reports back: only an allowed link reaches the OS.
   ipcMain.handle('done:open', (_event, url: unknown) => {
     const clean = cleanDoneUrl(url)
