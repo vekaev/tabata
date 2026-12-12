@@ -56,6 +56,10 @@ The desktop app also runs routines kept as files on your computer, with previews
 <app data>/media/<file>         previews; a step names one by its bare file name ("media": "open_book.mp4")
 ```
 
+A routine file may also name a `doneUrl`: a link opened once the routine has been run to the end, so the app that
+started it can tick it off. Only the app links listed in `DONE_URL_SCHEMES` (`src/lib/tabata.ts`) pass, and a
+routine opened from a web link never has one.
+
 `<app data>` is `~/Library/Application Support/tabata` on macOS. Open a routine from any app, script or shortcut:
 
 ```
@@ -90,8 +94,7 @@ https://tabata-vekaev.vercel.app/tabata?r=<payload>
 - A step may also carry `description` (a how-to, ≤ 600 chars) and `media` (a preview shown while training: an
   `https://` URL of a picture or a short clip; clips loop silently). While you work you see the current exercise;
   while you rest or get ready, the next one.
-- `doneUrl` (optional): a link opened once the routine has been run to the end, so the app that sent it can tick it
-  off. Only the app links listed in `DONE_URL_SCHEMES` (`src/lib/tabata.ts`) are kept.
+- A preview from a link is loaded from the address the link names, like any picture on a web page.
 - Bad steps are dropped and numbers clamped; an unusable link is ignored. `/workout?r=…` works too.
 - The link opens the routine on the config screen: one tap on **Start** runs it (that tap also unlocks sound), and **Save** keeps it as a preset.
 

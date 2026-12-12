@@ -55,19 +55,20 @@ test.describe('previews and the done link: model', () => {
     for (const bad of ['https://example.com', 'javascript:alert(1)', 'file:///x', 'prelude:x', 'prelude://a b', 7]) {
       expect(cleanDoneUrl(bad), String(bad)).toBe('')
     }
-    expect(parseRoutineParam(encodeRoutineParam(RICH))?.doneUrl).toBe(RICH.doneUrl)
-    expect(
-      parseRoutineParam(encodeRoutineParam({ ...RICH, doneUrl: 'https://evil.example' }))?.doneUrl,
-    ).toBeUndefined()
+    // Only the user's own routine files may name one: a link from anywhere never does.
+    expect(parseRoutineJson(JSON.stringify(RICH), true)?.doneUrl).toBe(RICH.doneUrl)
+    expect(parseRoutineJson(JSON.stringify(RICH), false)?.doneUrl).toBeUndefined()
+    expect(parseRoutineParam(encodeRoutineParam(RICH))?.doneUrl).toBeUndefined()
+    expect(parseRoutineJson(JSON.stringify({ ...RICH, doneUrl: 'https://evil.example' }), true)?.doneUrl).toBeUndefined()
     // Plain intervals never carry one.
     expect(normalizeConfig({ workSec: 20, doneUrl: 'prelude://x' }).doneUrl).toBeUndefined()
   })
 
   test('routine files parse like links; text and previews tell routines apart', () => {
-    const fromFile = parseRoutineJson(JSON.stringify(RICH))
+    const fromFile = parseRoutineJson(JSON.stringify(RICH), true)
     expect(fromFile?.name).toBe('Утро')
-    expect(parseRoutineJson('not json')).toBeNull()
-    expect(parseRoutineJson('x'.repeat(300_000))).toBeNull()
+    expect(parseRoutineJson('not json', true)).toBeNull()
+    expect(parseRoutineJson('x'.repeat(300_000), true)).toBeNull()
     const plain = normalizeConfig({ steps: RICH.steps.map(({ name, workSec, restSec }) => ({ name, workSec, restSec })) })
     expect(sameConfig(fromFile!, plain)).toBe(false)
   })
@@ -129,7 +130,11 @@ test.describe('previews and the done link: on screen', () => {
     })
     await page.clock.install()
     await page.clock.pauseAt(new Date('2030-01-01T00:00:00'))
-    await page.goto(`/#/tabata?r=${encodeRoutineParam(RICH)}`)
+    // As the desktop does for a routine file: make it the current config.
+    await page.addInitScript((json) => {
+      if (!localStorage.getItem('tabata.config')) localStorage.setItem('tabata.config', json)
+    }, JSON.stringify(parseRoutineJson(JSON.stringify(RICH), true)))
+    await page.goto('/#/tabata')
     await page.getByRole('button', { name: 'Start' }).click()
     const done = () => page.evaluate(() => (window as unknown as { __done: string[] }).__done)
 

@@ -10,7 +10,9 @@ import { isElectron } from './platform'
 
 export function mediaUrl(src: string | undefined): string | undefined {
   if (!src) return undefined
-  if (src.startsWith('https://') || src.startsWith('/')) return src
+  if (src.startsWith('https://')) return src
+  // The packaged desktop app runs from file://, where a "/" path would be a file on disk.
+  if (src.startsWith('/')) return isElectron ? undefined : src
   return isElectron ? `tabata-media://local/${encodeURIComponent(src)}` : undefined
 }
 

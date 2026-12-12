@@ -9,7 +9,7 @@ import { routeTree } from './routeTree.gen'
 import { electron, isElectron } from './lib/platform'
 import { parseRoutineJson } from './lib/routine'
 import { pushHistory, saveConfig } from './lib/storage'
-import { clearWorkoutState } from './lib/timerState'
+import { clearWorkoutState, loadWorkoutState } from './lib/timerState'
 import './index.css'
 
 // Tag the document for Electron-only styling (frameless window: drag strip +
@@ -38,8 +38,10 @@ declare module '@tanstack/react-router' {
 // current config and show it (or run it straight away when the link says so).
 // A reload is the simplest way to remount whichever screen is showing.
 electron?.onOpenRoutine?.((json, start) => {
-  const config = parseRoutineJson(json)
+  const config = parseRoutineJson(json, true)
   if (!config) return
+  // A link never cuts into a workout that is running.
+  if (loadWorkoutState()?.status === 'running' && window.location.hash.startsWith('#/workout')) return
   saveConfig(config)
   pushHistory(config)
   clearWorkoutState()
