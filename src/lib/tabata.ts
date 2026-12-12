@@ -26,6 +26,11 @@ export interface TabataConfig {
    * sequence runs step by step: work, then that step's rest (none after the last).
    */
   steps?: RoutineStep[]
+  /**
+   * A routine may name a link to open once it has been run to the end, so the
+   * app that sent it can tick it off (see lib/doneUrl.ts for what is allowed).
+   */
+  doneUrl?: string
 }
 
 export interface RoutineStep {
@@ -35,10 +40,17 @@ export interface RoutineStep {
   restSec: number
   /** Optional short cue shown under the name. */
   note?: string
+  /** Optional longer how-to, shown with the preview while training. */
+  description?: string
+  /**
+   * Optional preview (looping clip or picture): an https URL, a same-origin
+   * path, or a bare file name from the desktop plan folder (see lib/media.ts).
+   */
+  media?: string
 }
 
 /** Limits for routine steps (they can arrive from a link, so keep them tight). */
-export const ROUTINE_LIMITS = { steps: 50, name: 60, note: 120 } as const
+export const ROUTINE_LIMITS = { steps: 50, name: 60, note: 120, description: 600, media: 300 } as const
 
 /** A built-in preset carries a translation key for its display-name prefix. */
 export type Preset = TabataConfig & { nameKey: string }
@@ -55,6 +67,9 @@ export interface Phase {
   name?: string
   /** Optional short cue for a routine step. */
   note?: string
+  /** Optional how-to and preview for a routine step. */
+  description?: string
+  media?: string
 }
 
 export const DEFAULT_CONFIG: Omit<TabataConfig, 'id' | 'name'> = {
@@ -82,6 +97,30 @@ const cleanText = (value: unknown, max: number) =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
 
 /**
+ * A preview source is kept only in one of three safe shapes: an https URL, a
+ * same-origin absolute path, or a bare file name (resolved by lib/media.ts).
+ */
+export function cleanMedia(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const v = value.trim()
+  if (!v || v.length > ROUTINE_LIMITS.media) return ''
+  if (/^https:\/\/[^\s"'<>]+$/.test(v)) return v
+  if (/^\/(?!\/)[\w./-]+$/.test(v) && !v.includes('..')) return v
+  if (/^\w[\w.-]*$/.test(v) && !v.includes('..')) return v
+  return ''
+}
+
+/** Apps a finished routine may report to. A link from anywhere else is dropped. */
+export const DONE_URL_SCHEMES = ['prelude:'] as const
+
+export function cleanDoneUrl(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const v = value.trim()
+  if (!v || v.length > 300 || /\s/.test(v)) return ''
+  return DONE_URL_SCHEMES.some((scheme) => v.toLowerCase().startsWith(`${scheme}//`)) ? v : ''
+}
+
+/**
  * Validate routine steps from any source (localStorage, a link). Bad entries
  * are dropped, numbers clamped, text trimmed. Returns undefined when nothing
  * usable is left, so the config falls back to plain intervals.
@@ -96,11 +135,15 @@ export function normalizeSteps(raw: unknown): RoutineStep[] | undefined {
     const workSec = Number(s.workSec)
     if (!name || !Number.isFinite(workSec) || workSec <= 0) continue
     const note = cleanText(s.note, ROUTINE_LIMITS.note)
+    const description = cleanText(s.description, ROUTINE_LIMITS.description)
+    const media = cleanMedia(s.media)
     steps.push({
       name,
       workSec: clampInt(workSec, 1, 3600),
       restSec: clampInt(Number(s.restSec ?? 0) || 0, 0, 3600),
       ...(note ? { note } : {}),
+      ...(description ? { description } : {}),
+      ...(media ? { media } : {}),
     })
   }
   return steps.length > 0 ? steps : undefined
@@ -122,6 +165,7 @@ export function normalizeConfig(c: Partial<TabataConfig>): TabataConfig {
       restBetweenSetsSec: clampInt(c.restBetweenSetsSec ?? DEFAULT_CONFIG.restBetweenSetsSec, 0, 3600),
       cooldownSec: clampInt(c.cooldownSec ?? DEFAULT_CONFIG.cooldownSec, 0, 3600),
       steps,
+      ...(cleanDoneUrl(c.doneUrl) ? { doneUrl: cleanDoneUrl(c.doneUrl) } : {}),
     }
   }
   return {
@@ -152,7 +196,16 @@ export function buildSequence(config: TabataConfig): Phase[] {
   if (c.steps) {
     c.steps.forEach((s, i) => {
       const round = i + 1
-      phases.push({ kind: 'work', durationSec: s.workSec, round, set: 1, name: s.name, note: s.note })
+      phases.push({
+        kind: 'work',
+        durationSec: s.workSec,
+        round,
+        set: 1,
+        name: s.name,
+        note: s.note,
+        description: s.description,
+        media: s.media,
+      })
       if (s.restSec > 0 && round < c.steps!.length) {
         phases.push({ kind: 'rest', durationSec: s.restSec, round, set: 1 })
       }
@@ -200,7 +253,11 @@ const NUMERIC_KEYS = [
 ] as const
 
 const stepsKey = (c: TabataConfig) =>
-  c.steps ? JSON.stringify(c.steps.map((s) => [s.name, s.workSec, s.restSec, s.note ?? ''])) : ''
+  c.steps
+    ? JSON.stringify(
+        c.steps.map((s) => [s.name, s.workSec, s.restSec, s.note ?? '', s.description ?? '', s.media ?? '']),
+      )
+    : ''
 
 /**
  * Two configs are "the same" if all their numeric fields match (name/id aside)

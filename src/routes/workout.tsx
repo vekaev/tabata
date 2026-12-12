@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { TopLeft, TopRight, Logo } from '../components/Chrome'
 import { useTabataTimer } from '../lib/useTabataTimer'
@@ -10,6 +10,8 @@ import { TimeText } from '../components/TimeText'
 import { useLang, type TFunction } from '../lib/i18n'
 import { DEFAULT_CONFIG, formatClock, type PhaseKind } from '../lib/tabata'
 import { loadConfig } from '../lib/storage'
+import { isVideo, mediaUrl } from '../lib/media'
+import { openDoneUrl } from '../lib/doneUrl'
 
 export const Route = createFileRoute('/workout')({
   head: () => ({
@@ -57,6 +59,30 @@ function progressColor(kind: PhaseKind): string {
   return 'bg-fg'
 }
 
+/** A looping, silent clip (or a picture) of the exercise; hidden if it fails to load. */
+function StepMedia({ src, upcoming }: { src: string; upcoming: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  const className = `max-h-[30dvh] w-auto max-w-[min(92vw,560px)] rounded-xl border border-border bg-black object-contain transition-opacity ${
+    upcoming ? 'opacity-60' : ''
+  }`
+  return isVideo(src) ? (
+    <video
+      data-testid="step-media"
+      className={className}
+      src={src}
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="auto"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <img data-testid="step-media" className={className} src={src} alt="" onError={() => setFailed(true)} />
+  )
+}
+
 function Workout() {
   const navigate = useNavigate()
   const { settings, toggleSound } = useSettings()
@@ -83,6 +109,11 @@ function Workout() {
         ? `${t('next')}: ${upcoming.name}`
         : undefined
   const roundNote = phase.kind === 'work' ? phase.note : phase.kind !== 'done' ? upcoming?.note : undefined
+  // Preview and how-to: the current exercise while working, the next one while
+  // resting or getting ready.
+  const shown = phase.kind === 'work' ? phase : phase.kind !== 'done' ? upcoming : undefined
+  const mediaSrc = isRoutine ? mediaUrl(shown?.media) : undefined
+  const description = isRoutine ? shown?.description : undefined
   const roundWord = isRoutine ? t('exercise') : t('round')
   const modeTitle = isRoutine ? config.name : t('tabata')
 
@@ -105,12 +136,20 @@ function Workout() {
   // Confetti once, when the workout completes. A ref guard keeps it from
   // re-firing on re-render, and restart() re-arms it.
   const celebratedRef = useRef(false)
+  // Only a run that was seen running here reports itself as done: a reload of
+  // the finished screen must not report it twice.
+  const ranRef = useRef(false)
   useEffect(() => {
+    if (status === 'running') ranRef.current = true
     if (status === 'done' && !celebratedRef.current) {
       celebratedRef.current = true
       celebrate()
+      if (ranRef.current) {
+        ranRef.current = false
+        openDoneUrl(config.doneUrl)
+      }
     }
-  }, [status])
+  }, [status, config.doneUrl])
 
   const restart = useCallback(() => {
     celebratedRef.current = false
@@ -186,6 +225,8 @@ function Workout() {
             {phaseLabel(phase.kind, t)}
           </div>
 
+          {mediaSrc && <StepMedia key={mediaSrc} src={mediaSrc} upcoming={phase.kind !== 'work'} />}
+
           {roundName &&
             (isRoutine ? (
               // Routines: the exercise name is the headline (up to 2 lines).
@@ -208,6 +249,14 @@ function Workout() {
                     {roundNote}
                   </div>
                 )}
+                {description && (
+                  <p
+                    data-testid="step-description"
+                    className="m-0 mt-1 line-clamp-4 max-w-[min(92vw,720px)] font-ui text-[clamp(0.85rem,2.2vmin,1.1rem)] leading-snug text-fg-secondary"
+                  >
+                    {description}
+                  </p>
+                )}
               </div>
             ) : (
               <div className="max-w-[90vw] truncate font-display text-[clamp(1.1rem,4vmin,2rem)] text-fg-secondary">
@@ -218,20 +267,23 @@ function Workout() {
           <div className="flex items-center justify-center gap-[clamp(20px,6vw,70px)]">
             {phase.round != null && (
               <span
-                className="display font-bold text-accent text-[clamp(3.5rem,16vmin,12rem)]"
+                className={`display font-bold text-accent ${mediaSrc ? 'text-[clamp(2.5rem,9vmin,7rem)]' : 'text-[clamp(3.5rem,16vmin,12rem)]'}`}
                 aria-label={`${roundWord} ${phase.round} / ${config.rounds}`}
               >
                 {phase.round}
               </span>
             )}
-            <span data-testid="time-remaining" className="display font-semibold text-[clamp(4rem,26vmin,22rem)]">
+            <span
+              data-testid="time-remaining"
+              className={`display font-semibold ${mediaSrc ? 'text-[clamp(3.2rem,15vmin,12rem)]' : 'text-[clamp(4rem,26vmin,22rem)]'}`}
+            >
               <TimeText value={formatClock(remainingDisplay)} />
             </span>
             {/* Invisible mirror of the round number so the clock stays dead-centered. */}
             {phase.round != null && (
               <span
                 aria-hidden
-                className="invisible display font-bold text-[clamp(3.5rem,16vmin,12rem)]"
+                className={`invisible display font-bold ${mediaSrc ? 'text-[clamp(2.5rem,9vmin,7rem)]' : 'text-[clamp(3.5rem,16vmin,12rem)]'}`}
               >
                 {phase.round}
               </span>
@@ -260,7 +312,9 @@ function Workout() {
               {t('restart')}
             </button>
           </div>
-          <p className="font-ui text-[0.72rem] uppercase tracking-[0.14em] text-fg-tertiary">
+          <p
+            className={`font-ui text-[0.72rem] uppercase tracking-[0.14em] text-fg-tertiary ${mediaSrc ? 'hidden' : ''}`}
+          >
             Space {t('pause')} / {t('resume')} · → {t('skip')} · R {t('restart')}
           </p>
         </>

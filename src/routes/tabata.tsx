@@ -47,7 +47,7 @@ export const Route = createFileRoute('/tabata')({
   component: TabataConfigScreen,
 })
 
-type NumericKey = Exclude<keyof TabataConfig, 'id' | 'name' | 'roundNames' | 'steps'>
+type NumericKey = Exclude<keyof TabataConfig, 'id' | 'name' | 'roundNames' | 'steps' | 'doneUrl'>
 
 // Seconds nudge by 5 (the natural HIIT granularity); counts nudge by 1.
 // Order fills the 2-column grid row by row: Rounds | Sets, Work | Rest,

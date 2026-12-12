@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from 'react'
 interface ElectronBridge {
   isElectron: true
   platform: string
+  /** A `tabata://routine/<id>` link was opened: the routine file's JSON, and whether to start at once. */
+  onOpenRoutine?: (handler: (json: string, start: boolean) => void) => void
+  /** Hand a finished routine's `doneUrl` to the OS (the main process checks it again). */
+  openDoneUrl?: (url: string) => Promise<void>
 }
 
 /** Exposed by the Electron preload via contextBridge; undefined on the web. */

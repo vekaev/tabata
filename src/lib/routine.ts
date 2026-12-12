@@ -16,6 +16,8 @@ export interface RoutineLink {
   prepareSec?: number
   cooldownSec?: number
   steps: RoutineStep[]
+  /** Opened when the routine is finished (allowed schemes only, see lib/tabata.ts). */
+  doneUrl?: string
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -39,7 +41,19 @@ export function encodeRoutineParam(routine: RoutineLink): string {
 export function parseRoutineParam(param: unknown): TabataConfig | null {
   if (typeof param !== 'string' || !param || param.length > MAX_PARAM_LENGTH) return null
   try {
-    const json = new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(param.trim()))
+    return parseRoutineJson(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(param.trim())))
+  } catch {
+    return null
+  }
+}
+
+/** Longest routine file the desktop app takes (50 steps with how-to text fit several times over). */
+export const MAX_ROUTINE_JSON_LENGTH = 200_000
+
+/** Routine JSON (a link's payload, or a routine file on the desktop) into a ready-to-run config. */
+export function parseRoutineJson(json: unknown): TabataConfig | null {
+  if (typeof json !== 'string' || !json || json.length > MAX_ROUTINE_JSON_LENGTH) return null
+  try {
     const raw: unknown = JSON.parse(json)
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
     const r = raw as Record<string, unknown>
@@ -50,6 +64,7 @@ export function parseRoutineParam(param: unknown): TabataConfig | null {
       prepareSec: num(r.prepareSec),
       cooldownSec: num(r.cooldownSec),
       steps: r.steps as RoutineStep[],
+      doneUrl: typeof r.doneUrl === 'string' ? r.doneUrl : undefined,
     })
     return config.steps ? config : null
   } catch {
