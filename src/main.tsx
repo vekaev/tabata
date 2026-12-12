@@ -7,6 +7,9 @@ import {
 } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
 import { electron, isElectron } from './lib/platform'
+import { parseRoutineJson } from './lib/routine'
+import { pushHistory, saveConfig } from './lib/storage'
+import { clearWorkoutState, loadWorkoutState } from './lib/timerState'
 import './index.css'
 
 // Tag the document for Electron-only styling (frameless window: drag strip +
@@ -30,6 +33,21 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
 }
+
+// Desktop: a `tabata://routine/<id>` link hands over a routine file. Make it the
+// current config and show it (or run it straight away when the link says so).
+// A reload is the simplest way to remount whichever screen is showing.
+electron?.onOpenRoutine?.((json, start) => {
+  const config = parseRoutineJson(json, true)
+  if (!config) return
+  // A link never cuts into a workout that is running.
+  if (loadWorkoutState()?.status === 'running' && window.location.hash.startsWith('#/workout')) return
+  saveConfig(config)
+  pushHistory(config)
+  clearWorkoutState()
+  window.location.hash = start ? '#/workout' : '#/tabata'
+  window.location.reload()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

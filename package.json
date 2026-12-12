@@ -38,6 +38,14 @@
         "releaseType": "release"
       }
     ],
+    "protocols": [
+      {
+        "name": "Tabata routine",
+        "schemes": [
+          "tabata"
+        ]
+      }
+    ],
     "mac": {
       "category": "public.app-category.healthcare-fitness",
       "target": [
