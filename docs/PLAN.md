@@ -29,7 +29,7 @@ Each step ships on its own and is checked on screen before the next.
    right with the preview (blocks, total time, Start). Edit → the edit screen.
 3. **Edit screen.** Name, cover, blocks (add from library or new, reorder by drag, repeat count, work/rest, note),
    duplicate a training, "make a variation" (copy that remembers its parent).
-4. **Sign in + sync (Firebase).** Sign in with Apple / Google / email link. Firestore holds `users/{uid}`,
+4. **Sign in + sync (Firebase, free plan).** Sign in with Google and email link now; Apple once there is a paid Apple developer account (Apple requires it for its sign-in). Firestore holds `users/{uid}`,
    `exercises`, `trainings`, `sessions` (finished workouts); offline first, syncs when online. Pictures: see "Waiting on you" 2. Without signing in the app works as today (local only); first sign-in uploads what's local.
 5. **Sharing.** Each training: private / anyone with the link / public. A shared link opens a read-only preview with
    "Add to my trainings" (a copy that links back to the original).
