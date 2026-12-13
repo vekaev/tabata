@@ -1,6 +1,6 @@
 # Tabata: plan
 
-What's being built, in order. Tick an item only when it is done and seen on screen (web + desktop, light + dark).
+What's being built, in order. Tick an item only when it is done and seen on screen (web + desktop + iPhone, light + dark).
 
 ## Owner inbox (every ask lands here first)
 
@@ -10,12 +10,50 @@ What's being built, in order. Tick an item only when it is done and seen on scre
       routine reports back (`doneUrl`), so the app that started it can tick it off.
 - [x] 2026-12-12 Workout calendar and "open each morning": moved out of Tabata by the owner the same day. They belong
       in the planning app, which opens Tabata for the workout itself. Tabata stays a timer.
+- [ ] 2026-12-13 Accounts, sync and Claude. Sign in, trainings synced on every device (web, Mac, iPhone, later iPad),
+      fully editable trainings with pictures, share by link (private / link / public), and an MCP so Claude can
+      sign in and add or edit trainings. Kept minimal. Broken into steps below.
+- [ ] 2026-12-13 Workout calendar (re-ask: on 2026-12-12 the calendar was moved out to the planning app; asked again
+      today together with sync, so the question is back in "Waiting on you").
+
+## Build steps for "Accounts, sync and Claude"
+
+Each step ships on its own and is checked on screen before the next.
+
+1. **Model without repeats.** An *exercise* (title, how-to, pictures or a clip) lives once in your library. A
+   *training* is a list of blocks; a block points to an exercise and says work / rest / how many times, plus a small
+   note for this use ("left side", "week 3: 3 kg heavier"). "Nod hold 1/10 … 10/10" becomes one block × 10. Old
+   routine links and files still open (converted on the fly).
+2. **New home screen.** Big cards of trainings (cover picture, name, length, exercise count). Tap → a drawer from the
+   right with the preview (blocks, total time, Start). Edit → the edit screen.
+3. **Edit screen.** Name, cover, blocks (add from library or new, reorder by drag, repeat count, work/rest, note),
+   duplicate a training, "make a variation" (copy that remembers its parent).
+4. **Sign in + sync (Firebase).** Sign in with Apple / Google / email link. Firestore holds `users/{uid}`,
+   `exercises`, `trainings`, `sessions` (finished workouts); offline first, syncs when online. Pictures in Firebase
+   Storage. Without signing in the app works as today (local only); first sign-in uploads what's local.
+5. **Sharing.** Each training: private / anyone with the link / public. A shared link opens a read-only preview with
+   "Add to my trainings" (a copy that links back to the original).
+6. **Claude (MCP).** A remote MCP server on the same site (`/mcp`), signed in with OAuth, so Claude on the Mac, the
+   web and the iPhone app can reach it. Tools: list / get / create / update trainings and exercises, attach a
+   picture by URL, share, list finished workouts. Changes go plan → preview → apply, like the Prelude MCP. Also a
+   short `/llms.txt` with the data model.
+7. **iPhone and background.** A browser tab on iPhone stops the sound when locked, so: the same app wrapped as a real
+   iPhone app (Capacitor) with background audio for the cues, local notifications at each switch, screen kept on.
+   Installed with the free-account flow (`/iphone`). The web version stays for any phone, foreground only.
+8. **Kettlebell trainings.** Import the owner's kettlebell days (posture-notes strength days and any others the owner
+   gives) as trainings through the MCP, to prove step 6 end to end.
 
 ## Waiting on you
 
 1. Publish a new desktop release with previews and routine links (public download)? Recommended: yes, after a week
    of use on the owner's Mac.
+2. Firebase pictures need the pay-as-you-go plan (Blaze; free under its free tier at this size, but a card on file).
+   OK to turn it on, or keep pictures as links only? Recommended: Blaze with a $1 budget alert.
+3. Workout calendar: in Tabata (a month view of finished workouts, synced) or keep it in the planning app (which reads
+   Tabata's finished workouts through the MCP)? Recommended: Tabata keeps the history and shows a simple month view;
+   the planning app reads it.
 
 ## Owner decides later
 
-- A routine editor in the app (steps, how-to text, previews) instead of hand-written files.
+- iPad layout beyond the phone/desktop ones (side-by-side library and editor).
+- Apple Watch, Live Activity on the lock screen.
