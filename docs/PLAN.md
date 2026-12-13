@@ -13,8 +13,9 @@ What's being built, in order. Tick an item only when it is done and seen on scre
 - [ ] 2026-12-13 Accounts, sync and Claude. Sign in, trainings synced on every device (web, Mac, iPhone, later iPad),
       fully editable trainings with pictures, share by link (private / link / public), and an MCP so Claude can
       sign in and add or edit trainings. Kept minimal. Broken into steps below.
-- [ ] 2026-12-13 Workout calendar (re-ask: on 2026-12-12 the calendar was moved out to the planning app; asked again
-      today together with sync, so the question is back in "Waiting on you").
+- [ ] 2026-12-13 Workout calendar (re-ask: on 2026-12-12 it was moved out to the planning app; asked again today with
+      sync). Owner chose 2026-12-13: Tabata keeps every finished workout, synced, with a simple month view; the
+      planning app reads it through the MCP. Built in step 4 (`sessions`) and step 6.
 
 ## Build steps for "Accounts, sync and Claude"
 
@@ -29,8 +30,7 @@ Each step ships on its own and is checked on screen before the next.
 3. **Edit screen.** Name, cover, blocks (add from library or new, reorder by drag, repeat count, work/rest, note),
    duplicate a training, "make a variation" (copy that remembers its parent).
 4. **Sign in + sync (Firebase).** Sign in with Apple / Google / email link. Firestore holds `users/{uid}`,
-   `exercises`, `trainings`, `sessions` (finished workouts); offline first, syncs when online. Pictures in Firebase
-   Storage. Without signing in the app works as today (local only); first sign-in uploads what's local.
+   `exercises`, `trainings`, `sessions` (finished workouts); offline first, syncs when online. Pictures: see "Waiting on you" 2. Without signing in the app works as today (local only); first sign-in uploads what's local.
 5. **Sharing.** Each training: private / anyone with the link / public. A shared link opens a read-only preview with
    "Add to my trainings" (a copy that links back to the original).
 6. **Claude (MCP).** A remote MCP server on the same site (`/mcp`), signed in with OAuth, so Claude on the Mac, the
@@ -39,7 +39,7 @@ Each step ships on its own and is checked on screen before the next.
    short `/llms.txt` with the data model.
 7. **iPhone and background.** A browser tab on iPhone stops the sound when locked, so: the same app wrapped as a real
    iPhone app (Capacitor) with background audio for the cues, local notifications at each switch, screen kept on.
-   Installed with the free-account flow (`/iphone`). The web version stays for any phone, foreground only.
+   Installed with the free-account flow (`/iphone`). Owner chose Capacitor 2026-12-13. The web version stays for any phone, foreground only.
 8. **Kettlebell trainings.** Import the owner's kettlebell days (posture-notes strength days and any others the owner
    gives) as trainings through the MCP, to prove step 6 end to end.
 
@@ -47,11 +47,10 @@ Each step ships on its own and is checked on screen before the next.
 
 1. Publish a new desktop release with previews and routine links (public download)? Recommended: yes, after a week
    of use on the owner's Mac.
-2. Firebase pictures need the pay-as-you-go plan (Blaze; free under its free tier at this size, but a card on file).
-   OK to turn it on, or keep pictures as links only? Recommended: Blaze with a $1 budget alert.
-3. Workout calendar: in Tabata (a month view of finished workouts, synced) or keep it in the planning app (which reads
-   Tabata's finished workouts through the MCP)? Recommended: Tabata keeps the history and shows a simple month view;
-   the planning app reads it.
+2. Where pictures and GIFs live, with no card on file (owner, 2026-12-13: no Firebase Blaze, wants a free service,
+   asked about Cloudflare). Recommended: Firebase free plan (Spark) for sign-in, data and sync; pictures in Vercel
+   Blob (free on Hobby: 1 GB stored, 10 GB served a month, no overage charges) through the same Vercel site that
+   hosts the MCP; a GIF is turned into a small looping video in the browser before upload.
 
 ## Owner decides later
 
