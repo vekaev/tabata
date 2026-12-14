@@ -21,7 +21,9 @@ What's being built, in order. Tick an item only when it is done and seen on scre
 
 Each step ships on its own and is checked on screen before the next.
 
-1. **Model without repeats.** An *exercise* (title, how-to, pictures or a clip) lives once in your library. A
+1. [x] **Model without repeats.** (2026-12-13: repeats and run folding live, seen on web in light and dark; your full
+   morning routine went from 33 lines to 22 with the same 17:46. Library types in `src/lib/library.ts`; their storage
+   comes with step 2.) An *exercise* (title, how-to, pictures or a clip) lives once in your library. A
    *training* is a list of blocks; a block points to an exercise and says work / rest / how many times, plus a small
    note for this use ("left side", "week 3: 3 kg heavier"). "Nod hold 1/10 … 10/10" becomes one block × 10. Old
    routine links and files still open (converted on the fly).
