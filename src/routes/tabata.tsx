@@ -357,9 +357,17 @@ function TabataConfigScreen() {
                     )}
                   </span>
                   <span className="shrink-0 font-ui text-[0.8rem] tabular-nums text-fg-secondary">
+                    {s.repeat && s.repeat > 1 && (
+                      <span className="me-2 rounded-full border border-border px-2 py-0.5 text-fg" data-testid="repeat">
+                        × {s.repeat}
+                      </span>
+                    )}
                     {formatClock(s.workSec)}
-                    {s.restSec > 0 && i < config.steps!.length - 1 && (
+                    {s.restSec > 0 && (i < config.steps!.length - 1 || (s.repeat ?? 1) > 1) && (
                       <span className="text-fg-tertiary"> + {s.restSec}s</span>
+                    )}
+                    {s.restAfterSec != null && i < config.steps!.length - 1 && (
+                      <span className="text-fg-tertiary"> · {s.restAfterSec}s</span>
                     )}
                   </span>
                 </li>

@@ -84,12 +84,17 @@ https://tabata-vekaev.vercel.app/tabata?r=<payload>
   "cooldownSec": 0,
   "steps": [
     { "name": "Floor angels", "workSec": 60, "restSec": 5 },
-    { "name": "Chin tucks", "workSec": 90, "restSec": 5, "note": "10 s holds × 9" }
+    { "name": "Chin tucks", "workSec": 90, "restSec": 5, "note": "10 s holds × 9" },
+    { "name": "Nod hold", "workSec": 10, "restSec": 3, "repeat": 10, "restAfterSec": 15 }
   ]
 }
 ```
 
 - `steps`: required, 1–50 items; each needs `name` (≤ 60 chars) and `workSec` (1–3600). `restSec` (0–3600, rest after that step; none after the last) and `note` (≤ 120 chars) are optional.
+- `repeat` (2–99) runs a step several times in a row, shown as "Nod hold 3/10"; `restSec` is the rest between
+  repeats and `restAfterSec` (optional) the rest after the last one. Older routines that spell out "Nod hold 1/10 …
+  10/10", "…, set 1 / set 2" or "…, подход 1 / подход 2" with the same timing are folded into one repeated step when
+  opened; the timing stays exactly the same.
 - `prepareSec` (0–60, default 10) and `cooldownSec` (0–3600, default 0) are optional.
 - A step may also carry `description` (a how-to, ≤ 600 chars) and `media` (a preview shown while training: an
   `https://` URL of a picture or a short clip; clips loop silently). While you work you see the current exercise;

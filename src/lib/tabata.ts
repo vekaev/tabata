@@ -36,8 +36,15 @@ export interface TabataConfig {
 export interface RoutineStep {
   name: string
   workSec: number
-  /** Rest after this step; ignored for the last step. */
+  /** Rest after this step (between repeats when it repeats); ignored after the last work of the routine. */
   restSec: number
+  /**
+   * How many times the step runs in a row (2–99). "Nod hold 1/10 … 10/10" is one
+   * step with `repeat: 10`; the timer shows "Nod hold 3/10". Missing means once.
+   */
+  repeat?: number
+  /** Rest after the last repeat, when it differs from `restSec` (a longer break before the next exercise). */
+  restAfterSec?: number
   /** Optional short cue shown under the name. */
   note?: string
   /** Optional longer how-to, shown with the preview while training. */
@@ -137,16 +144,84 @@ export function normalizeSteps(raw: unknown): RoutineStep[] | undefined {
     const note = cleanText(s.note, ROUTINE_LIMITS.note)
     const description = cleanText(s.description, ROUTINE_LIMITS.description)
     const media = cleanMedia(s.media)
+    const restSec = clampInt(Number(s.restSec ?? 0) || 0, 0, 3600)
+    const repeat = clampInt(Number(s.repeat ?? 1) || 1, 1, 99)
+    const restAfter = Number(s.restAfterSec)
+    const restAfterSec = Number.isFinite(restAfter) ? clampInt(restAfter, 0, 3600) : restSec
     steps.push({
       name,
       workSec: clampInt(workSec, 1, 3600),
-      restSec: clampInt(Number(s.restSec ?? 0) || 0, 0, 3600),
+      restSec,
+      ...(repeat > 1 ? { repeat } : {}),
+      ...(repeat > 1 && restAfterSec !== restSec ? { restAfterSec } : {}),
       ...(note ? { note } : {}),
       ...(description ? { description } : {}),
       ...(media ? { media } : {}),
     })
   }
-  return steps.length > 0 ? steps : undefined
+  const collapsed = collapseSteps(steps)
+  return collapsed.length > 0 ? collapsed : undefined
+}
+
+/** Total work intervals in a routine (each repeat counts). */
+export const workCount = (steps: RoutineStep[]) => steps.reduce((n, s) => n + (s.repeat ?? 1), 0)
+
+// "Nod hold 3/10", "Band pull-apart, set 2", "Разведение резинки, подход 2": a name with a running counter.
+const COUNTER = /^(.*?)(?:[\s,·]+(?:set\s*|подход\s*)?(\d{1,2})\s*\/\s*(\d{1,2})|,\s*(?:set|подход)\s*(\d{1,2}))$/iu
+
+function splitCounter(name: string): { base: string; k?: number } {
+  const m = COUNTER.exec(name)
+  if (!m || !m[1].trim()) return { base: name }
+  return { base: m[1].trim(), k: Number(m[2] ?? m[4]) }
+}
+
+/**
+ * Fold runs of the same exercise into one step with `repeat`: "Nod hold 1/10 …
+ * 10/10", "Pull-apart, set 1 / set 2", or the same name twice in a row. Only when
+ * the timing stays identical: same work, same rest between them; the last one's
+ * rest becomes `restAfterSec`. Later steps repeat the first one's cue, or (in a counted run) share one of their own.
+ */
+export function collapseSteps(steps: RoutineStep[]): RoutineStep[] {
+  const out: RoutineStep[] = []
+  let i = 0
+  while (i < steps.length) {
+    const first = steps[i]
+    const head = splitCounter(first.name)
+    let j = i + 1
+    if ((first.repeat ?? 1) === 1 && (head.k == null || head.k === 1)) {
+      while (j < steps.length) {
+        const s = steps[j]
+        const cur = splitCounter(s.name)
+        const prev = steps[j - 1]
+        const counted = head.k != null ? cur.base === head.base && cur.k === j - i + 1 : s.name === first.name
+        const same =
+          counted &&
+          (s.repeat ?? 1) === 1 &&
+          s.workSec === first.workSec &&
+          prev.restSec === first.restSec &&
+          // A counted run may carry one filler cue on every later line ("Hold 10 s"): the first cue is kept.
+          (!s.note || s.note === first.note || (head.k != null && (j === i + 1 || s.note === steps[i + 1].note))) &&
+          (!s.description || s.description === first.description) &&
+          (!s.media || s.media === first.media)
+        if (!same) break
+        j++
+      }
+    }
+    const count = j - i
+    if (count < 2) {
+      out.push(first)
+    } else {
+      const last = steps[j - 1]
+      out.push({
+        ...first,
+        name: head.base,
+        repeat: count,
+        ...(last.restSec !== first.restSec ? { restAfterSec: last.restSec } : {}),
+      })
+    }
+    i = j
+  }
+  return out
 }
 
 /** Coerce raw form input into a valid config (defends against bad localStorage). */
@@ -160,7 +235,7 @@ export function normalizeConfig(c: Partial<TabataConfig>): TabataConfig {
       prepareSec: clampInt(c.prepareSec ?? DEFAULT_CONFIG.prepareSec, 0, 60),
       workSec: steps[0].workSec,
       restSec: steps[0].restSec,
-      rounds: steps.length,
+      rounds: workCount(steps),
       sets: 1,
       restBetweenSetsSec: clampInt(c.restBetweenSetsSec ?? DEFAULT_CONFIG.restBetweenSetsSec, 0, 3600),
       cooldownSec: clampInt(c.cooldownSec ?? DEFAULT_CONFIG.cooldownSec, 0, 3600),
@@ -194,22 +269,26 @@ export function buildSequence(config: TabataConfig): Phase[] {
   }
 
   if (c.steps) {
-    c.steps.forEach((s, i) => {
-      const round = i + 1
-      phases.push({
-        kind: 'work',
-        durationSec: s.workSec,
-        round,
-        set: 1,
-        name: s.name,
-        note: s.note,
-        description: s.description,
-        media: s.media,
-      })
-      if (s.restSec > 0 && round < c.steps!.length) {
-        phases.push({ kind: 'rest', durationSec: s.restSec, round, set: 1 })
+    const total = workCount(c.steps)
+    let round = 0
+    for (const s of c.steps) {
+      const times = s.repeat ?? 1
+      for (let k = 1; k <= times; k++) {
+        round++
+        phases.push({
+          kind: 'work',
+          durationSec: s.workSec,
+          round,
+          set: 1,
+          name: times > 1 ? `${s.name} ${k}/${times}` : s.name,
+          note: s.note,
+          description: s.description,
+          media: s.media,
+        })
+        const rest = k < times ? s.restSec : (s.restAfterSec ?? s.restSec)
+        if (rest > 0 && round < total) phases.push({ kind: 'rest', durationSec: rest, round, set: 1 })
       }
-    })
+    }
     if (c.cooldownSec > 0) phases.push({ kind: 'cooldown', durationSec: c.cooldownSec })
     phases.push({ kind: 'done', durationSec: 0 })
     return phases
@@ -255,7 +334,10 @@ const NUMERIC_KEYS = [
 const stepsKey = (c: TabataConfig) =>
   c.steps
     ? JSON.stringify(
-        c.steps.map((s) => [s.name, s.workSec, s.restSec, s.note ?? '', s.description ?? '', s.media ?? '']),
+        c.steps.map((s) => [
+          s.name, s.workSec, s.restSec, s.repeat ?? 1, s.restAfterSec ?? s.restSec,
+          s.note ?? '', s.description ?? '', s.media ?? '',
+        ]),
       )
     : ''
 

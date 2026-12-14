@@ -85,7 +85,8 @@ test.describe('routine model', () => {
     expect(configLabel(a)).toBe('A · 00:27')
 
     const posture = ROUTINE_PRESETS[0]
-    expect(posture.steps).toHaveLength(13)
+    expect(posture.steps).toHaveLength(11) // Y-T raises and pull-aparts fold into × 2
+    expect(posture.rounds).toBe(13)
     expect(totalDurationSec(posture)).toBe(10 + 710 + 70) // prepare + work + rests
   })
 })
