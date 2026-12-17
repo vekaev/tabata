@@ -26,6 +26,19 @@ What's being built, in order. Tick an item only when it is done and seen on scre
   - [ ] The week as trainings in the library (draft in chat 2026-12-16, waiting on the owner's answers).
   - [ ] Research: more exercises with good free videos (legs, back, neck), checked against sources, like posture-notes.
 
+- [ ] 2026-12-17 Coach answers and new asks (one message, split):
+  - [ ] Program: 20–30 min every morning, hard. Goals: strong back, posture, neck, no slouch, no forward head; lean
+        with a trained core. Adjustable kettlebell 14–40 lb, a gym in the building, plays tennis and snowboards; maybe a
+        jump rope or a 30 min treadmill walk on some days.
+  - [ ] Bring in the owner's past workouts as trainings: the Halo / Swing / Snatch / Goblet squat / Cross-body row
+        circuit (`~/Documents/training.txt`, 40/20 × 5 × 3–4, 45–60 s between rounds) and others the owner names.
+  - [ ] "Подборки тренировок" (by ear: collections of trainings) to group them.
+  - [ ] The desktop app on the Mac doesn't show the new version: put the newest build on the Mac.
+  - [ ] A gallery of my trainings and tracking how often I train, like Language Memory's home (streak, this week as
+        seven circles, total days, best streak) and its phone and watch design (`language-memory/docs/DESIGN.md`).
+  - [ ] Check: Joe Rogan's kettlebell advice; does gua sha help the face shape and jaw; jaw tension (clenching).
+  - [ ] Works on the phone in the gym: check the whole flow at phone size.
+
 ## Build steps for "Accounts, sync and Claude"
 
 Each step ships on its own and is checked on screen before the next.
