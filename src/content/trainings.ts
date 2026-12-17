@@ -63,7 +63,7 @@ export const TRAININGS: TrainingCard[] = [
     ]),
   },
   {
-    days: [2],
+    days: [3],
     collection: 'week',
     focus: 'Сильная спина и плечи против сутулости',
     config: routine('kb-back', 'Спина и осанка', [
@@ -77,9 +77,9 @@ export const TRAININGS: TrainingCard[] = [
     ]),
   },
   {
-    days: [3],
+    days: [6],
     collection: 'week',
-    focus: 'Присед, тяга на одной ноге, свинги, планки',
+    focus: 'Если нет тенниса или сноуборда: присед, тяга на одной ноге, планки',
     config: routine('kb-legs-core', 'Ноги и кор', [
       ...NECK,
       s('Гоблет-присед', 40, 20, '10–12. 16–18 кг. 3 с вниз', { ...circuit(6, 3, 60), ...V.goblet }),
@@ -91,7 +91,7 @@ export const TRAININGS: TrainingCard[] = [
     ]),
   },
   {
-    days: [4, 7],
+    days: [7],
     collection: 'week',
     focus: 'Лёгкий день: только шея и осанка',
     config: routine('neck-posture', 'Шея и осанка', [
@@ -112,18 +112,33 @@ export const TRAININGS: TrainingCard[] = [
       s('Турецкий подъём, левая', 60, 0, '1 медленный подъём. 6–12 кг', V.getup),
     ]),
   },
+  // Cardio twice a week, for the brain as much as the body (owner's research 2026-12-13: regular cardio with a
+  // raised pulse 3–4 times a week, strength twice; fitness (VO2max) is the marker most tied to brain health; one
+  // session gives about two clearer hours, so train before the hard thinking). Tennis or snowboarding is the third.
   {
-    days: [6],
-    collection: 'extra',
-    focus: 'Пульс и выносливость, если нет тенниса или сноуборда',
+    days: [2],
+    collection: 'week',
+    focus: 'Кардио для головы: 5 быстрых отрезков по 2 минуты',
+    config: routine('cardio-intervals', 'Интервалы', [
+      ...NECK,
+      s('Разминка: лёгкий бег или быстрая ходьба', 180, 0, 'Дорожка, велосипед или улица'),
+      s('Быстро', 120, 90, 'Тяжело: говорить получается по слову. В отдыхе иди шагом', { repeat: 5, restAfterSec: 0 }),
+      s('Заминка: шагом', 120, 0, 'Дыши носом, пульс вниз'),
+    ]),
+  },
+  {
+    days: [4],
+    collection: 'week',
+    focus: 'Кардио для головы: ровный темп, пульс поднят',
     config: routine('cardio-incline-walk', 'Ходьба в горку', [
-      s('Ходьба в горку', 1800, 0, 'Дорожка: наклон 8–12 %, 5–5,5 км/ч. Можно говорить, но с трудом'),
+      ...NECK,
+      s('Ходьба в горку', 1320, 0, 'Дорожка: наклон 8–12 %, 5–5,5 км/ч. Говорить можно, но с трудом'),
     ]),
   },
   {
     days: [6],
     collection: 'extra',
-    focus: 'Быстрый пульс за 15 минут',
+    focus: 'Вместо дорожки в день без тенниса',
     config: routine('cardio-jump-rope', 'Скакалка', [
       s('Скакалка', 60, 30, 'Мягко на носках, прыжок низкий. Сбился: просто начни снова', { repeat: 10 }),
     ]),

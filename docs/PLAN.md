@@ -43,6 +43,11 @@ What's being built, in order. Tick an item only when it is done and seen on scre
       sign-in, sync, MCP, auto-update; a monorepo with a folder per sub-app; Tabata and Prelude inside). Asked "what do
       you think". Answered in chat; decision is in "Waiting on you" 5. Until decided, no Firebase work starts here.
 
+- [x] 2026-12-17 Owner's brain research (artifact "Разогретый мозг: ресерч", 2026-12-13) read for what it says
+      about sport; the week now has what it asks for: cardio with a raised pulse (Tue intervals, Thu incline walk,
+      plus tennis or snowboarding as the third and the "open skill"), strength on three days (it asks for two), a
+      light day. Not in the app, told in chat: train before the hard thinking, sleep, a walk without the phone.
+
 ## Build steps for "Accounts, sync and Claude"
 
 Each step ships on its own and is checked on screen before the next.
