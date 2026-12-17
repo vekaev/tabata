@@ -16,6 +16,15 @@ What's being built, in order. Tick an item only when it is done and seen on scre
 - [ ] 2026-12-13 Workout calendar (re-ask: on 2026-12-12 it was moved out to the planning app; asked again today with
       sync). Owner chose 2026-12-13: Tabata keeps every finished workout, synced, with a simple month view; the
       planning app reads it through the MCP. Built in step 4 (`sessions`) and step 6.
+- [ ] 2026-12-16 A real training app, with Tabata as its coach: a weekly morning program (face, neck, back, legs;
+      kettlebell at home or the gym?), every exercise with a clip or GIF and a link to the original video, which
+      you can pause; find more good trainings and build the program "as a coach". Sources so far: two reels
+      (`~/Downloads/transcripts/bludov.era-DhBXSHsOnh5.md`, `truthfultraining-DhBrA_SiFGu.md`), posture-notes
+      Part II (morning) + Part III (kettlebell days).
+  - [ ] Exercise media the AFF notes way: a silent 480 px looping clip cut with ffmpeg, plus `source: { yt, t,
+        credit }` that opens the original at that second; a GIF works too. Goes into the library `Exercise`.
+  - [ ] The week as trainings in the library (draft in chat 2026-12-16, waiting on the owner's answers).
+  - [ ] Research: more exercises with good free videos (legs, back, neck), checked against sources, like posture-notes.
 
 ## Build steps for "Accounts, sync and Claude"
 
@@ -53,6 +62,9 @@ Each step ships on its own and is checked on screen before the next.
    asked about Cloudflare). Recommended: Firebase free plan (Spark) for sign-in, data and sync; pictures in Vercel
    Blob (free on Hobby: 1 GB stored, 10 GB served a month, no overage charges) through the same Vercel site that
    hosts the MCP; a GIF is turned into a small looping video in the browser before upload.
+
+4. Coach questions (2026-12-16): kettlebell weight(s) at home; minutes per morning; what matters most (neck pain,
+   look, strength, legs); any pain now. Recommended defaults: 16 kg, 20 min, neck + back first.
 
 ## Owner decides later
 
