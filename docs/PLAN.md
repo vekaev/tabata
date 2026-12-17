@@ -25,8 +25,11 @@ What's being built, in order. Tick an item only when it is done and seen on scre
         credit }` that opens the original at that second; a GIF works too. Goes into the library `Exercise`.
   - [ ] The week as trainings in the library (draft in chat 2026-12-16, waiting on the owner's answers).
   - [ ] Research: more exercises with good free videos (legs, back, neck), checked against sources, like posture-notes.
+- [~] 2026-12-17 One app instead of many: put trainings into Language Memory, rename it Vekaev, sub-apps with a switcher, shared components and MCP, kept apart; closed source, just for me → decided: trainings become a module of Vekaev (Language Memory repo, tasks LM-053…059); its sign-in, cloud and MCP replace steps 4–7 below (no Firebase, no Capacitor: native Swift timer). Rules merged as LM-053 (vekaev/language-memory PR #51). This app stays the public web timer; Vekaev's «Старт» on the site opens it by link.
 
 ## Build steps for "Accounts, sync and Claude"
+
+Steps 4–7 are superseded by Vekaev (2026-12-17, see the inbox): they move to LM-056…058 in vekaev/language-memory.
 
 Each step ships on its own and is checked on screen before the next.
 
