@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { TopRight, Logo } from '../components/Chrome'
 import { unlockAudio } from '../lib/audio'
 import { useLang } from '../lib/i18n'
+import { trainingsText } from '../lib/trainingsText'
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -11,8 +12,9 @@ export const Route = createFileRoute('/')({
 })
 
 function Menu() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const modes = [
+    { label: trainingsText(lang).open, to: '/trainings' as const },
     { label: t('tabata'), to: '/tabata' as const },
     { label: t('clock'), to: '/clock' as const },
     { label: t('timer'), to: '/timer' as const },

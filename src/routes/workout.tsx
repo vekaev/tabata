@@ -8,10 +8,12 @@ import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { celebrate } from '../lib/confetti'
 import { TimeText } from '../components/TimeText'
 import { useLang, type TFunction } from '../lib/i18n'
-import { DEFAULT_CONFIG, formatClock, type PhaseKind } from '../lib/tabata'
+import { DEFAULT_CONFIG, configLabel, formatClock, type PhaseKind } from '../lib/tabata'
 import { loadConfig } from '../lib/storage'
 import { isVideo, mediaUrl } from '../lib/media'
 import { openDoneUrl } from '../lib/doneUrl'
+import { recordSession } from '../lib/sessions'
+import { howToLabel } from '../lib/trainingsText'
 
 export const Route = createFileRoute('/workout')({
   head: () => ({
@@ -86,7 +88,7 @@ function StepMedia({ src, upcoming }: { src: string; upcoming: boolean }) {
 function Workout() {
   const navigate = useNavigate()
   const { settings, toggleSound } = useSettings()
-  const { t } = useLang()
+  const { t, lang } = useLang()
 
   // Config is read once from localStorage (the cross-screen sync mechanism).
   const config = useMemo(
@@ -114,6 +116,7 @@ function Workout() {
   const shown = phase.kind === 'work' ? phase : phase.kind !== 'done' ? upcoming : undefined
   const mediaSrc = isRoutine ? mediaUrl(shown?.media) : undefined
   const description = isRoutine ? shown?.description : undefined
+  const video = isRoutine ? shown?.video : undefined
   const roundWord = isRoutine ? t('exercise') : t('round')
   const modeTitle = isRoutine ? config.name : t('tabata')
 
@@ -146,10 +149,11 @@ function Workout() {
       celebrate()
       if (ranRef.current) {
         ranRef.current = false
+        recordSession({ id: config.id, name: config.steps ? config.name : configLabel(config), sec: totalSec })
         openDoneUrl(config.doneUrl)
       }
     }
-  }, [status, config.doneUrl])
+  }, [status, config, totalSec])
 
   const restart = useCallback(() => {
     celebratedRef.current = false
@@ -256,6 +260,20 @@ function Workout() {
                   >
                     {description}
                   </p>
+                )}
+                {video && (
+                  <a
+                    href={video}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid="step-video"
+                    onClick={() => {
+                      if (status === 'running') toggle()
+                    }}
+                    className="focus-ring mt-1 inline-flex min-h-11 items-center rounded-full border border-border px-4 font-ui text-[0.8rem] uppercase tracking-[0.12em] text-fg-secondary hover:text-fg"
+                  >
+                    ▶ {howToLabel(lang)}
+                  </a>
                 )}
               </div>
             ) : (

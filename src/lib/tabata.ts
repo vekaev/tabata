@@ -45,6 +45,12 @@ export interface RoutineStep {
   repeat?: number
   /** Rest after the last repeat, when it differs from `restSec` (a longer break before the next exercise). */
   restAfterSec?: number
+  /**
+   * Starts a circuit: this step and the next `steps - 1` run in order, `rounds` times, with
+   * `restSec` between rounds (instead of the last step's own rest). After the last round the
+   * last step's own rest applies.
+   */
+  circuit?: Circuit
   /** Optional short cue shown under the name. */
   note?: string
   /** Optional longer how-to, shown with the preview while training. */
@@ -54,6 +60,14 @@ export interface RoutineStep {
    * path, or a bare file name from the desktop plan folder (see lib/media.ts).
    */
   media?: string
+  /** A video that shows how to do it (an https link, e.g. YouTube at the right second). */
+  video?: string
+}
+
+export interface Circuit {
+  steps: number
+  rounds: number
+  restSec: number
 }
 
 /** Limits for routine steps (they can arrive from a link, so keep them tight). */
@@ -77,6 +91,7 @@ export interface Phase {
   /** Optional how-to and preview for a routine step. */
   description?: string
   media?: string
+  video?: string
 }
 
 export const DEFAULT_CONFIG: Omit<TabataConfig, 'id' | 'name'> = {
@@ -144,10 +159,16 @@ export function normalizeSteps(raw: unknown): RoutineStep[] | undefined {
     const note = cleanText(s.note, ROUTINE_LIMITS.note)
     const description = cleanText(s.description, ROUTINE_LIMITS.description)
     const media = cleanMedia(s.media)
+    const video = typeof s.video === 'string' && /^https:\/\/[^\s"'<>]{1,300}$/.test(s.video.trim()) ? s.video.trim() : ''
     const restSec = clampInt(Number(s.restSec ?? 0) || 0, 0, 3600)
     const repeat = clampInt(Number(s.repeat ?? 1) || 1, 1, 99)
     const restAfter = Number(s.restAfterSec)
     const restAfterSec = Number.isFinite(restAfter) ? clampInt(restAfter, 0, 3600) : restSec
+    const c = s.circuit as Record<string, unknown> | undefined
+    const circuit =
+      c && typeof c === 'object' && Number(c.steps) >= 1 && Number(c.rounds) >= 2
+        ? { steps: clampInt(Number(c.steps), 1, 20), rounds: clampInt(Number(c.rounds), 2, 20), restSec: clampInt(Number(c.restSec) || 0, 0, 600) }
+        : undefined
     steps.push({
       name,
       workSec: clampInt(workSec, 1, 3600),
@@ -157,14 +178,56 @@ export function normalizeSteps(raw: unknown): RoutineStep[] | undefined {
       ...(note ? { note } : {}),
       ...(description ? { description } : {}),
       ...(media ? { media } : {}),
+      ...(video ? { video } : {}),
+      ...(circuit ? { circuit } : {}),
     })
   }
-  const collapsed = collapseSteps(steps)
+  // A circuit may not run past the end of the routine.
+  steps.forEach((st, i) => {
+    if (st.circuit) st.circuit.steps = Math.min(st.circuit.steps, steps.length - i)
+  })
+  // Routines with circuits are written by hand (or by Claude) with repeats already in place: no folding.
+  const collapsed = steps.some((st) => st.circuit) ? steps : collapseSteps(steps)
   return collapsed.length > 0 ? collapsed : undefined
 }
 
-/** Total work intervals in a routine (each repeat counts). */
-export const workCount = (steps: RoutineStep[]) => steps.reduce((n, s) => n + (s.repeat ?? 1), 0)
+export interface FlatWork {
+  step: RoutineStep
+  /** Name with its counters: "Nod hold 3/10", "Swing · 2/3" (circuit round). */
+  name: string
+  /** Rest after this work interval (before the next one). */
+  restSec: number
+}
+
+/** Every work interval of a routine in order, with repeats and circuit rounds spelled out. */
+export function flattenSteps(steps: RoutineStep[]): FlatWork[] {
+  const out: FlatWork[] = []
+  let i = 0
+  while (i < steps.length) {
+    const c = steps[i].circuit
+    const span = c ? Math.max(1, Math.min(c.steps, steps.length - i)) : 1
+    const rounds = c ? c.rounds : 1
+    for (let r = 1; r <= rounds; r++) {
+      for (let j = i; j < i + span; j++) {
+        const s = steps[j]
+        const times = s.repeat ?? 1
+        for (let k = 1; k <= times; k++) {
+          const lastOfRound = k === times && j === i + span - 1 && r < rounds
+          out.push({
+            step: s,
+            name: `${s.name}${times > 1 ? ` ${k}/${times}` : ''}${rounds > 1 ? ` · ${r}/${rounds}` : ''}`,
+            restSec: k < times ? s.restSec : lastOfRound ? c!.restSec : (s.restAfterSec ?? s.restSec),
+          })
+        }
+      }
+    }
+    i += span
+  }
+  return out
+}
+
+/** Total work intervals in a routine (each repeat and circuit round counts). */
+export const workCount = (steps: RoutineStep[]) => flattenSteps(steps).length
 
 // "Nod hold 3/10", "Band pull-apart, set 2", "Разведение резинки, подход 2": a name with a running counter.
 const COUNTER = /^(.*?)(?:[\s,·]+(?:set\s*|подход\s*)?(\d{1,2})\s*\/\s*(\d{1,2})|,\s*(?:set|подход)\s*(\d{1,2}))$/iu
@@ -269,26 +332,22 @@ export function buildSequence(config: TabataConfig): Phase[] {
   }
 
   if (c.steps) {
-    const total = workCount(c.steps)
-    let round = 0
-    for (const s of c.steps) {
-      const times = s.repeat ?? 1
-      for (let k = 1; k <= times; k++) {
-        round++
-        phases.push({
-          kind: 'work',
-          durationSec: s.workSec,
-          round,
-          set: 1,
-          name: times > 1 ? `${s.name} ${k}/${times}` : s.name,
-          note: s.note,
-          description: s.description,
-          media: s.media,
-        })
-        const rest = k < times ? s.restSec : (s.restAfterSec ?? s.restSec)
-        if (rest > 0 && round < total) phases.push({ kind: 'rest', durationSec: rest, round, set: 1 })
-      }
-    }
+    const flat = flattenSteps(c.steps)
+    flat.forEach((w, i) => {
+      const round = i + 1
+      phases.push({
+        kind: 'work',
+        durationSec: w.step.workSec,
+        round,
+        set: 1,
+        name: w.name,
+        note: w.step.note,
+        description: w.step.description,
+        media: w.step.media,
+        video: w.step.video,
+      })
+      if (w.restSec > 0 && round < flat.length) phases.push({ kind: 'rest', durationSec: w.restSec, round, set: 1 })
+    })
     if (c.cooldownSec > 0) phases.push({ kind: 'cooldown', durationSec: c.cooldownSec })
     phases.push({ kind: 'done', durationSec: 0 })
     return phases
@@ -335,7 +394,7 @@ const stepsKey = (c: TabataConfig) =>
   c.steps
     ? JSON.stringify(
         c.steps.map((s) => [
-          s.name, s.workSec, s.restSec, s.repeat ?? 1, s.restAfterSec ?? s.restSec,
+          s.name, s.workSec, s.restSec, s.repeat ?? 1, s.restAfterSec ?? s.restSec, JSON.stringify(s.circuit ?? null),
           s.note ?? '', s.description ?? '', s.media ?? '',
         ]),
       )

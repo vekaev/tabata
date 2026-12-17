@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkoutRouteImport } from './routes/workout'
+import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as TimerRouteImport } from './routes/timer'
 import { Route as TabataRouteImport } from './routes/tabata'
 import { Route as DownloadRouteImport } from './routes/download'
@@ -19,6 +20,11 @@ import { Route as IndexRouteImport } from './routes/index'
 const WorkoutRoute = WorkoutRouteImport.update({
   id: '/workout',
   path: '/workout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrainingsRoute = TrainingsRouteImport.update({
+  id: '/trainings',
+  path: '/trainings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TimerRoute = TimerRouteImport.update({
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/tabata': typeof TabataRoute
   '/timer': typeof TimerRoute
+  '/trainings': typeof TrainingsRoute
   '/workout': typeof WorkoutRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/tabata': typeof TabataRoute
   '/timer': typeof TimerRoute
+  '/trainings': typeof TrainingsRoute
   '/workout': typeof WorkoutRoute
 }
 export interface FileRoutesById {
@@ -70,13 +78,28 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/tabata': typeof TabataRoute
   '/timer': typeof TimerRoute
+  '/trainings': typeof TrainingsRoute
   '/workout': typeof WorkoutRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clock' | '/download' | '/tabata' | '/timer' | '/workout'
+  fullPaths:
+    | '/'
+    | '/clock'
+    | '/download'
+    | '/tabata'
+    | '/timer'
+    | '/trainings'
+    | '/workout'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clock' | '/download' | '/tabata' | '/timer' | '/workout'
+  to:
+    | '/'
+    | '/clock'
+    | '/download'
+    | '/tabata'
+    | '/timer'
+    | '/trainings'
+    | '/workout'
   id:
     | '__root__'
     | '/'
@@ -84,6 +107,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/tabata'
     | '/timer'
+    | '/trainings'
     | '/workout'
   fileRoutesById: FileRoutesById
 }
@@ -93,6 +117,7 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   TabataRoute: typeof TabataRoute
   TimerRoute: typeof TimerRoute
+  TrainingsRoute: typeof TrainingsRoute
   WorkoutRoute: typeof WorkoutRoute
 }
 
@@ -103,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/workout'
       fullPath: '/workout'
       preLoaderRoute: typeof WorkoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trainings': {
+      id: '/trainings'
+      path: '/trainings'
+      fullPath: '/trainings'
+      preLoaderRoute: typeof TrainingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/timer': {
@@ -149,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   TabataRoute: TabataRoute,
   TimerRoute: TimerRoute,
+  TrainingsRoute: TrainingsRoute,
   WorkoutRoute: WorkoutRoute,
 }
 export const routeTree = rootRouteImport

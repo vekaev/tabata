@@ -39,6 +39,10 @@ What's being built, in order. Tick an item only when it is done and seen on scre
   - [ ] Check: Joe Rogan's kettlebell advice; does gua sha help the face shape and jaw; jaw tension (clenching).
   - [ ] Works on the phone in the gym: check the whole flow at phone size.
 
+- [ ] 2026-12-17 Owner's idea: one central app "Vekaev" instead of many (extend Language Memory: its design system,
+      sign-in, sync, MCP, auto-update; a monorepo with a folder per sub-app; Tabata and Prelude inside). Asked "what do
+      you think". Answered in chat; decision is in "Waiting on you" 5. Until decided, no Firebase work starts here.
+
 ## Build steps for "Accounts, sync and Claude"
 
 Each step ships on its own and is checked on screen before the next.
@@ -78,6 +82,10 @@ Each step ships on its own and is checked on screen before the next.
 
 4. Coach questions (2026-12-16): kettlebell weight(s) at home; minutes per morning; what matters most (neck pain,
    look, strength, legs); any pain now. Recommended defaults: 16 kg, 20 min, neck + back first.
+
+5. Where trainings live (2026-12-17): inside Language Memory as the first module of a "Vekaev" app (it already has
+   Google sign-in, per-account cloud, a remote MCP, iPhone + watch + widgets), with this web Tabata kept as the plain
+   public timer? Recommended: yes; Prelude stays its own app for now. That replaces steps 4–7 above (no Firebase).
 
 ## Owner decides later
 
